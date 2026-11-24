@@ -25,8 +25,8 @@ export const color = (a: string) => `var(--s-${a})`;
 
 // Concrete hex values for WebGL (three.js cannot read CSS variables).
 const HEX = {
-  dark: { B: "#3987e5", A: "#d95926", R2: "#199e70", C: "#c98500", R1: "#d55181", B_lin: "#0ca30c", up: "#0ca30c", down: "#e66767", muted: "#557285", ink: "#e6eef2" },
-  light: { B: "#2a78d6", A: "#eb6834", R2: "#1baf7a", C: "#eda100", R1: "#e87ba4", B_lin: "#008300", up: "#0ca30c", down: "#d03b3b", muted: "#b9bec6", ink: "#0a0b0d" },
+  dark: { B: "#3987e5", A: "#d95926", R2: "#c3c2b7", C: "#8a8983", R1: "#5f5e5a", B_lin: "#5f5e5a", up: "#0ca30c", down: "#e66767", muted: "#5c5c61", ink: "#f0efec" },
+  light: { B: "#2a78d6", A: "#eb6834", R2: "#3b3b3b", C: "#8c8c8c", R1: "#b4b4b4", B_lin: "#b4b4b4", up: "#0ca30c", down: "#d03b3b", muted: "#cfcfcf", ink: "#111111" },
 };
 export type Mode = "dark" | "light";
 export const hex = (mode: Mode, key: keyof (typeof HEX)["dark"]) => HEX[mode][key];

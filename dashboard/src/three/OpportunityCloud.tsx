@@ -93,7 +93,7 @@ function Points({ rows, pools, mode, view, showA, showB, onPick, setHover }: Pro
 }
 
 function Axes({ mode }: { mode: Mode }) {
-  const c = mode === "dark" ? "#1f4459" : "#d5d9df";
+  const c = mode === "dark" ? "#2d2d2b" : "#e3e3e3";
   const S = SPAN, H = SPAN * 0.7;
   const box: [number, number, number][][] = [
     [[-S, -H, -S], [S, -H, -S], [S, -H, S], [-S, -H, S], [-S, -H, -S]],

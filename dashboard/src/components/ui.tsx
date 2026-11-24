@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Info, Lock, XCircle } from "lucide-react";
 import { hashColor } from "../theme";
 import { useApp } from "../data";
 
-/** A titled block. `plain` sits on the page under a hairline (charts); otherwise a paper panel (tables, lists). */
-export function Card({ title, sub, right, children, className = "", flush = false, plain = false, source }: {
-  title?: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string; flush?: boolean; plain?: boolean; source?: string[];
+/** A titled section of the page. No box: the heading and the space around it do the separating. */
+export function Card({ title, sub, right, children, className = "", source, level = 3 }: {
+  title?: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string; source?: string[];
+  flush?: boolean; plain?: boolean; level?: 2 | 3;
 }) {
+  const H = level === 2 ? "h2" : "h3";
   return (
-    <section className={`${plain ? "section plain" : `panel ${flush ? "flush" : ""}`} ${className}`}>
+    <section className={`section ${className}`}>
       {(title || right) && (
-        <div className="section-head">
+        <div className="sec-head">
           <div>
-            {title && <h3>{title}</h3>}
+            {title && <H>{title}</H>}
             {sub && <div className="sub">{sub}</div>}
           </div>
           {right && <div className="right">{right}</div>}
@@ -32,11 +33,11 @@ export function Stat({ label, value, foot, delta, big = false, info }: {
   label: ReactNode; value: ReactNode; foot?: ReactNode; delta?: { text: string; tone: string }; big?: boolean; info?: string;
 }) {
   return (
-    <div className="stat" title={info}>
-      <div className="stat-label">{label}</div>
-      <div className={big ? "hero-value num" : "stat-value num"}>{value}</div>
+    <div title={info}>
+      <div className="label">{label}</div>
+      <div className={`fig ${big ? "xl" : "m"}`} style={{ marginTop: 8 }}>{value}</div>
       {(delta || foot) && (
-        <div className="stat-foot" style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+        <div className="small" style={{ marginTop: 8, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
           {delta && <span className={`delta ${delta.tone}`}>{delta.text}</span>}
           {foot}
         </div>
@@ -79,11 +80,8 @@ export function Chips({ options, value, onChange, color, format }: {
 }
 
 export function Banner({ tone, title, children }: { tone: "warn" | "up" | "down" | "info"; title?: ReactNode; children?: ReactNode }) {
-  const Icon = { warn: AlertTriangle, up: CheckCircle2, down: XCircle, info: Info }[tone];
-  const color = { warn: "#c98500", up: "var(--up)", down: "var(--down)", info: "var(--focus)" }[tone];
   return (
     <div className={`note-line ${tone}`} role={tone === "down" || tone === "warn" ? "status" : undefined}>
-      <Icon size={17} color={color} />
       <div>{title && <b>{title} </b>}{children}</div>
     </div>
   );
@@ -97,18 +95,14 @@ export function SyntheticBanner() {
 
 export function HoldoutLocked() {
   return (
-    <div className="note-line info">
-      <Lock size={17} color="var(--focus)" />
-      <div>
-        <b>The 2025–26 holdout is still sealed.</b> It is scored once, after the choices are locked, and until then nothing dated
-        on or after 1 Jan 2025 is shown here. To score it, review <code>reports/selection.json</code>, run
-        {" "}<code>python -m picker.evaluate lock</code>, then <code>python run_all.py</code> and <code>npm run data</code>.
-      </div>
-    </div>
+    <Banner tone="info" title="The 2025–26 holdout has not been scored.">
+      It is scored once, after the choices are locked; until then nothing dated on or after 1 Jan 2025 is shown. To score it, review
+      {" "}<code>reports/selection.json</code>, run <code>python -m picker.evaluate lock</code>, then <code>python run_all.py</code> and <code>npm run data</code>.
+    </Banner>
   );
 }
 
-export function Avatar({ text, seed, size = 30 }: { text: string; seed: string; size?: number }) {
+export function Avatar({ text, seed, size = 28 }: { text: string; seed: string; size?: number }) {
   const t = (text || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "?";
   return <div className="avatar" aria-hidden style={{ background: hashColor(seed), width: size, height: size, fontSize: size * 0.34 }}>{t}</div>;
 }

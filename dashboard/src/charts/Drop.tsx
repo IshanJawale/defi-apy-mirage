@@ -61,7 +61,7 @@ export function Drop({ rows, height = 380, caption }: { rows: DropRow[]; height?
               <text x={xl - 14} y={L.get(r.key)!} dy="0.34em" textAnchor="end" style={{ fill: "var(--deep-ink)", fontSize: 14, fontWeight: 600 }}>
                 {r.label} <tspan style={{ fontWeight: 500, fill: "var(--deep-muted)" }}>{r.adv.toFixed(0)}%</tspan>
               </text>
-              <text x={xr + 16} y={R.get(r.key)!} dy="-0.1em" style={{ fill: "var(--deep-ink)", fontSize: 22, fontWeight: 650, fontFamily: "var(--display)", fontStretch: "85%" }}>
+              <text x={xr + 16} y={R.get(r.key)!} dy="-0.1em" style={{ fill: "var(--deep-ink)", fontSize: 22, fontWeight: 650, fontFamily: "var(--display)", fontStretch: "112%" }}>
                 {(r.adv + (r.paid - r.adv) * t).toFixed(1)}%
               </text>
               <text x={xr + 16} y={R.get(r.key)! + 17} style={{ fill: r.color, fontSize: 12.5, fontWeight: 600 }}>{r.label}  {r.name}</text>

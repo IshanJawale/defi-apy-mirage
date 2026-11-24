@@ -32,8 +32,8 @@ export default function DataPage() {
         </Card>
         <Card title="Sources" source={["data/frozen/MANIFEST.json"]}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div><b>DefiLlama yields API · pool list</b><div className="card-sub"><code>https://yields.llama.fi/pools</code> · pool ids and static descriptors only; every as-of-today field is dropped at load</div></div>
-            <div><b>DefiLlama yields API · pool history</b><div className="card-sub"><code>https://yields.llama.fi/chart/&lt;pool_id&gt;</code> · daily TVL, APY, base APY, reward APY</div></div>
+            <div><b>DefiLlama yields API, pool list</b><div className="card-sub"><code>https://yields.llama.fi/pools</code>: pool ids and static descriptors only; every as-of-today field is dropped at load</div></div>
+            <div><b>DefiLlama yields API, pool history</b><div className="card-sub"><code>https://yields.llama.fi/chart/&lt;pool_id&gt;</code>: daily TVL, APY, base APY, reward APY</div></div>
             <div className="card-sub">Free and keyless. {int(m.charts_on_disk)} histories on disk. Fetched {m.fetched_at.slice(0, 19).replace("T", " ")} UTC.</div>
           </div>
         </Card>

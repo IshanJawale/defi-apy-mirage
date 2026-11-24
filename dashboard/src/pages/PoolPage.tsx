@@ -19,6 +19,7 @@ export default function PoolPage() {
   const hist = useData<History>(id ? `history/${id}.json` : null);
   const [range, setRange] = useState<(typeof RANGES)[number]>("All");
   const [view, setView] = useState<"APY" | "Breakdown">("APY");
+  const [capped, setCapped] = useState(true);
   const pool = pools?.find((p) => p.pool_id === id);
 
   const pts = useMemo(() => {
@@ -29,11 +30,15 @@ export default function PoolPage() {
   const decisions = useMemo(() => rows<Dec>(hist?.decisions), [hist]);
   if (!pools || hist === undefined || !idx) return <Loading h={420} />;
   if (!pool) return <Card><div className="empty">Pool {id} is not in this data source.</div></Card>;
+  const cap = (idx as Index & { config?: { cleaning?: { apy_cap?: number | null } } }).config?.cleaning?.apy_cap ?? 1000;
+  const rawMax = Math.max(0, ...pts.map((p) => p.apy ?? 0));
+  const over = rawMax > cap;
+  const clip = (v: number | null) => (v == null ? null : capped && over ? Math.min(v, cap) : v);
   const last = pts[pts.length - 1];
   const cut = last ? +last.x - DAYS[range] * 864e5 : 0;
   const vis = pts.filter((p) => +p.x >= cut);
   const first = vis.find((p) => p.apy != null);
-  const change = last?.apy != null && first?.apy != null ? last.apy - first.apy : null;
+  const change = last?.apy != null && first?.apy != null ? (clip(last.apy) as number) - (clip(first.apy) as number) : null;
   const markers: Marker[] = decisions.filter((d) => d.picked_by && Date.parse(d.decision_date) >= cut).flatMap((d) =>
     (d.picked_by as string).split(",").filter((a) => a === "A" || a === "B").slice(0, 1).map((a) => ({
       x: new Date(d.decision_date + "T00:00:00Z"), color: color(d.picked_by!.includes("B") ? "B" : a),
@@ -61,7 +66,7 @@ export default function PoolPage() {
               <div style={{ display: "flex", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
                 <Stat big label={`Headline APY on ${day(last.x)}`} value={apy(last.apy, 2)}
                   delta={change != null ? { text: `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)} pts over ${range === "All" ? "the history" : range}`, tone: change >= 0 ? "up" : "down" } : undefined} />
-                <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <div style={{ marginLeft: "auto", display: "flex", gap: 32, flexWrap: "wrap" }}>
                   <Segmented options={["APY", "Breakdown"] as const} value={view} onChange={setView} />
                   <Segmented options={RANGES} value={range} onChange={setRange} />
                 </div>
@@ -70,11 +75,18 @@ export default function PoolPage() {
                 <LineChart height={300} smooth endLabels={view === "Breakdown"} area={view === "APY" ? "apy" : undefined} markers={markers}
                   xFormat={(x) => `${monthShort(x)} ${year(x).slice(2)}`} yFormat={(v) => `${v.toFixed(v < 10 ? 1 : 0)}%`} tooltipTitle={(x) => day(x)}
                   series={view === "APY"
-                    ? [{ key: "apy", label: "APY", color: "var(--s-B)", points: vis.map((p) => ({ x: p.x, y: p.apy })) }]
-                    : [{ key: "apy", label: "Headline", color: "var(--ink-2)", width: 1.6, points: vis.map((p) => ({ x: p.x, y: p.apy })) },
-                       { key: "base", label: "Base", color: "var(--s-R2)", points: vis.map((p) => ({ x: p.x, y: p.base })) },
-                       { key: "reward", label: "Reward", color: "var(--s-R1)", points: vis.map((p) => ({ x: p.x, y: p.reward })) }]} />
+                    ? [{ key: "apy", label: "APY", color: "var(--s-B)", points: vis.map((p) => ({ x: p.x, y: clip(p.apy) })) }]
+                    : [{ key: "apy", label: "Headline", color: "var(--ink)", width: 1.6, points: vis.map((p) => ({ x: p.x, y: clip(p.apy) })) },
+                       { key: "base", label: "Base", color: "#1baf7a", points: vis.map((p) => ({ x: p.x, y: clip(p.base) })) },
+                       { key: "reward", label: "Reward", color: "#e87ba4", points: vis.map((p) => ({ x: p.x, y: clip(p.reward) })) }]} />
               </div>
+              {over && (
+                <div className="small" style={{ marginTop: 6 }}>
+                  This pool's daily APY reached {apy(rawMax, 0)}. {capped ? `The chart caps it at ${apy(cap, 0)}, as the pipeline does before computing anything.` : "Showing the raw values."}{" "}
+                  <button className="chip on" style={{ display: "inline", textDecoration: "underline", padding: 0 }} onClick={() => setCapped(!capped)}>
+                    {capped ? "Show the raw values" : `Cap at ${apy(cap, 0)}`}</button>
+                </div>
+              )}
               <div className="stat-label" style={{ margin: "16px 0 4px" }}>TVL (log scale)</div>
               <LineChart height={150} smooth endLabels={false} yLog area="tvl" markers={markers}
                 xFormat={(x) => `${monthShort(x)} ${year(x).slice(2)}`} yFormat={(v) => usd(v)} tooltipTitle={(x) => day(x)}

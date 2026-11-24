@@ -6,41 +6,86 @@ On the 1st of each month the treasury picks 30 pools to hold for 30 days, using 
 
 ## Run it
 
+The repository already contains everything needed to reproduce the results without a network connection or API keys:
+the frozen dataset (`data/frozen/`), the lock (`locks/frozen.lock.json`) and the scored results (`reports/`).
+
+### 1. Set up once (Python 3.11 or newer)
+
 ```bash
-# 1. environment (Python 3.11+; uv recommended)
-uv venv && source .venv/bin/activate
-uv pip install -e ".[dev]"
-#    without uv / on Windows: python -m venv .venv; .venv\Scripts\python -m pip install -e ".[dev]"
-#    macOS: if `import lightgbm` fails with a libomp error, run `brew install libomp`
-#    macOS < 15: faiss-cpu 1.16 has no wheel, so motifs fall back to scikit-learn k-means (recorded in reports)
-
-# 2. plumbing check on synthetic data (about 30 s, no network)
-python run_all.py --synthetic --check --auto-lock
-
-# 3. real data (needs network; 14,920 pools, about 5 hours at the ~0.8 charts/s observed against a 1.5/s cap)
-python -m picker.fetch pools
-python -m picker.fetch charts            # resumable; failures logged to data/raw/failures.csv
-python -m picker.freeze                  # -> data/frozen/*.parquet + MANIFEST.json
-
-# 4. results
-python run_all.py --check                # tests, panel, motifs, validation on 2024; stops before the holdout
-#    review reports/selection.json, then lock (one time only):
-python -m picker.evaluate lock
-python run_all.py                        # holdout, sensitivity runs, figures -> reports/
-
-# 5. dashboard (Node 20+; reads only the files above, no network at run time)
-cd dashboard
-npm install                              # once
-npm run data                             # export the results above to dashboard/public/data/ (rerun after each pipeline run)
-npm run dev                              # http://localhost:5173   (or: npm run build && npm run preview)
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
 ```
+
+```powershell
+# Windows (PowerShell)
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
+With uv instead: `uv venv`, activate it as above, then `uv pip install -e ".[dev]"`.
+On macOS, if `import lightgbm` fails with a libomp error, run `brew install libomp`. On macOS older than 15, faiss-cpu
+1.16 has no wheel; the motif step then falls back to k-means and records which algorithm ran.
+
+### 2. Reproduce the results (about 2 minutes, no network)
+
+```bash
+python run_all.py --check
+```
+
+This runs the 25 tests, then rebuilds the panel, the motifs and the 2024 validation from `data/frozen/`, checks the lock,
+scores the holdout with the locked choices, runs the two sensitivity variants and draws the figures into `reports/`.
+The results are identical to the committed ones apart from the run timestamps (checked from a fresh clone). On Windows,
+git may list the regenerated CSV tables as modified; that is line endings only.
+
+Tests alone: `python -m pytest`.
+
+### 3. Open the dashboard (Node.js 20.19+ or 22.12+)
+
+```bash
+cd dashboard
+npm install          # once
+npm run data         # copy the results into the dashboard; rerun after every pipeline run
+npm run dev          # opens on http://localhost:5173
+```
+
+For a static build instead: `npm run build`, then `npm run preview` (http://localhost:4173), or open `dashboard/dist/`
+from any web server. `npm run data` uses the project's `.venv` automatically.
+
+### Optional: a quick check on synthetic data (about 30 seconds)
+
+```bash
+python run_all.py --synthetic --check --auto-lock
+```
+
+Generates data in the API's exact format and runs the whole pipeline on it. Its outputs go to `reports/synthetic/` and
+are a plumbing check, not results. The dashboard can show them with the "Synthetic" switch.
+
+### Starting over with fresh data (not needed to reproduce)
+
+```bash
+python -m picker.fetch pools
+python -m picker.fetch charts     # about 5 hours for ~15,000 pools; resumable; failures go to data/raw/failures.csv
+python -m picker.freeze           # writes data/frozen/*.parquet and MANIFEST.json
+```
+
+New data no longer matches the lock, so the holdout will refuse to run. Scoring new data means deliberately removing
+`locks/frozen.lock.*`, running `python run_all.py --check` (it stops before the holdout), reviewing
+`reports/selection.json`, running `python -m picker.evaluate lock`, and then `python run_all.py`. That is a new,
+separately reported holdout; note it in DECISIONS.md.
+
+### About the lock and reproducibility
 
 The lock (`locks/frozen.lock.json` + `.sha256`) is pre-registration: it records the config, the validation choices, the
 SHA-256 of the frozen data and of every source file that can change a result. The holdout refuses to run if the lock
 was edited or the config or data changed since, and stamps the lock hash on every output; `metrics.json` also lists
 any source file that changed after the lock.
 
-`run_all.py` rebuilds everything from `data/frozen/` with no network and no API keys. Running it twice on the same machine gives identical outputs apart from timestamps. On a different OS or CPU the floating-point results differ in the last digits; on the 2024 validation that moved Precision@30 by one pick in 360 and changed no selection decision (see DECISIONS.md, Reproducibility across machines).
+Running the pipeline twice on the same machine gives identical outputs apart from timestamps. On a different OS or CPU
+the floating-point results differ in the last digits; on the 2024 validation that moved Precision@30 by one pick in 360
+and changed no selection decision (see DECISIONS.md, Reproducibility across machines).
 
 ## Data sources
 
@@ -67,28 +112,29 @@ dashboard/           React + three.js dashboard (see below); dashboard/scripts/e
 
 ## Dashboard
 
-`dashboard/` is a React + TypeScript app (Vite), with hand-built D3/SVG charts and two three.js scenes:
+`dashboard/` is a React + TypeScript app (Vite) with hand-built D3/SVG charts and two three.js figures. Five pages:
 
-- **Overview**: the headline B − A gap with its bootstrap interval, months won, a strategy list with sparklines, monthly
-  realised yield, the monthly gaps, fixed-rule verdicts against A and R2, and validation against holdout.
-- **Strategies**: every approach at K = 10/30/50 by month, K sensitivity, the paired gaps for the main run and each
-  sensitivity run, and the λ dial (B's list under every λ in the grid; only the locked λ is a result).
-- **Months**: the 3D *opportunity cloud* (every eligible pool placed only by what was known at t: headline APY, TVL,
-  reward share), showing A's and B's picks, then "reveal outcomes" to colour each pool by what it went on to do; and
-  the A, B and C lists side by side with advertised against paid yield.
-- **Pool**: one pool's daily APY (headline, base, reward) and TVL, with the dates A or B picked it, and a table of
-  what was known and what happened at every decision date.
-- **Model selection**, **Motifs** (a 3D landscape of the 64 trajectory shapes, ordered by how often a collapse
-  followed) and **Data** (sources, counts, survivorship, the frozen-file and lock hashes).
-- **Method**: the eight pipeline steps, a real pool-month turned into its 60-number motif vector and matched to its
-  nearest centroid, the two codebooks on a timeline, e-means against Lloyd's k-means (measured), the motif ablation, and
-  the leakage guards.
+- **Overview**: one giant figure, B's realised APY, above a chart of every month; move across the chart and the figure
+  follows the month under the cursor. Then the gaps against A and R2 with their intervals, promised against paid,
+  every approach in one table, and the 3D cloud of the latest month.
+- **Months**: pick a held-out month from a bar chart of B − A; what A, B and R2 paid; the 3D cloud of every eligible
+  pool (placed only by what was known on the day, coloured by who picked it or by what it paid next); the lists side by
+  side with advertised against paid. Each pool opens its own page (daily APY, capped at 1,000% like the pipeline, and TVL).
+- **Strategies**: every approach by month for any list size and measure, the gaps with intervals for the main run and
+  both sensitivity runs, list size, and the yield–risk dial.
+- **Method**: the eight pipeline steps, a real pool-month turned into its 60-number motif vector, the two sets of shapes
+  on a timeline, e-means against Lloyd's k-means (measured), all 64 shapes in 3D, the motif ablation, how λ and the trees
+  were chosen, and what the tests guarantee.
+- **Data**: sources, counts, survivorship, eligible pools per month, and the frozen-file and lock hashes.
+
+Design: white paper and black ink (or the same design inverted in dark mode, toggled in the top bar), colour only for
+B (blue) and A (orange), everything else grey with direct labels; one typeface, Archivo, using its width axis; no cards,
+shadows or gradients. Charts, tables and 3D figures use the full window width; running text keeps a reading measure.
 
 `npm run data` runs `dashboard/scripts/export_data.py`, which copies numbers from the pipeline's files into JSON; the
 dashboard computes no metric, and every panel names its source file. **Until the holdout has been scored, the export
 contains nothing dated on or after 1 Jan 2025** (no 2025–26 outcomes, no 2025–26 daily history), so browsing the
-dashboard before the lock cannot contaminate the one-time test. The design follows Superdesign's Dark Mode UI, Glassmorphism-dashboard, Bento Grid and Aurora recipes (dark only); colours
-per approach are fixed across pages (validated palette). The built site (`npm run build`, output in `dashboard/dist/`) is static and works
+dashboard before the lock cannot contaminate the one-time test. Colours per approach are fixed across pages (validated palette). The built site (`npm run build`, output in `dashboard/dist/`) is static and works
 from any folder.
 
 ## Outputs

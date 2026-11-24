@@ -27,7 +27,7 @@ export function MotifLandscape({ centroids, profile, mode, series = "apy", onSel
   }), [order, centroids, series, mode]); // eslint-disable-line
   const active = hover ?? selected ?? null;
   const act = lines.find((l) => l.p.motif_id === active);
-  const grid = mode === "dark" ? "#1f4459" : "#d5d9df";
+  const grid = mode === "dark" ? "#2d2d2b" : "#e3e3e3";
   const { overlay, projector } = useAnchors([
     { key: "lo", pos: [width / 2 + 2.6, -2.6, -depth / 2], node: <div className="axis-label">rarely followed by a collapse</div> },
     { key: "hi", pos: [width / 2 + 2.6, -2.6, depth / 2], node: <div className="axis-label" style={{ color: "var(--down)" }}>often followed by a collapse</div> },
