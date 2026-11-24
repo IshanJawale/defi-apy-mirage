@@ -1,0 +1,110 @@
+# Every tunable in one place. Changing anything here after the lock invalidates the holdout.
+
+paths:
+  raw: data/raw
+  frozen: data/frozen
+  synthetic: data/synthetic
+  work: data/work
+  reports: reports
+
+fetch:
+  base_url: https://yields.llama.fi
+  requests_per_second: 1.5
+  max_retries: 5
+  timeout_seconds: 60
+
+# /pools fields that describe a pool and do not change over time. Everything else in the
+# snapshot is computed "as of today" and would leak into a backtest, so it is dropped at load.
+meta_allow_list: [pool, chain, project, symbol, stablecoin, exposure, ilRisk, underlyingTokens, poolMeta]
+
+decision:
+  k_values: [10, 30, 50]
+  main_k: 30
+  horizon_days: 30
+  min_tvl_usd: 1000000
+  min_history_days: 30
+  max_staleness_days: 7      # last point before t must be at most this old to be eligible
+  min_eligible_pools: 100    # first decision date = first month with at least this many eligible pools
+  last_decision_date: 2026-10-01
+
+split:
+  validation_start: 2024-01-01   # validation months: 2024
+  holdout_start: 2025-01-01      # holdout months: 2025-01 .. last_decision_date
+
+cleaning:
+  apy_cap: 1000.0            # percent; daily APY above this is capped and counted
+  ffill_max_gap_days: 3      # gaps up to this inside a live series carry the last value forward
+  end_grace_days: 7          # a series has ended if its last point is older than snapshot - this
+
+outcomes:
+  collapse_drawdown: 0.5     # collapse if TVL falls below this share of TVL at t
+
+rules:
+  r2_min_tvl_usd: 10000000
+
+model:
+  seed: 7
+  n_estimators: 300
+  learning_rate: 0.05
+  huber_alpha: 10.0          # APY points
+  grid:
+    num_leaves: [15, 31]
+    min_data_in_leaf: [50, 200]
+  lambda_grid: [0, 5, 10, 20, 40]   # APY points per unit collapse probability (the brief's grid; see DECISIONS.md)
+  ridge_alpha: 10.0
+  top_chains_for_ridge: 15
+
+diversify:
+  max_per_project: 3
+  max_per_chain: 10
+
+motifs:
+  enabled: true
+  k: 64
+  nepochs: 3
+  window_days: 30
+  stride_days: 5             # sample every 5th pool-day when fitting
+  max_fit_rows: 2000000
+  seed: 1234
+
+# Sensitivity variants, scored under the same lock as the main holdout. Each overrides config keys,
+# rebuilds the panel (and motifs, if kept) under its own work/reports folder, retrains B with the
+# locked hyperparameters and lambda, and scores every approach. They are reported beside the main
+# result, never swapped in.
+sensitivity:
+  no_apy_cap:                 # brief 7.2: results without the 1,000% cap
+    cleaning.apy_cap: null
+  min_tvl_10m:                # brief 9: capacity, only pools that could absorb a real deposit
+    decision.min_tvl_usd: 10000000
+
+bootstrap:
+  n: 10000
+  seed: 11
+
+feature_allow_list:
+  - apy_now
+  - apy_base_now
+  - apy_reward_now
+  - reward_share
+  - apy_mean_7
+  - apy_sd_7
+  - apy_mean_30
+  - apy_sd_30
+  - apy_slope_30
+  - age_days
+  - tvl_now
+  - log_tvl
+  - tvl_chg_7
+  - tvl_chg_30
+  - stablecoin
+  - exposure
+  - chain
+  - project
+  - project_pools_live
+  - rank_apy
+  - rank_apy_base
+  - rank_tvl
+  - motif_id
+  - motif_dist
+
+categorical_features: [exposure, chain, project, motif_id]

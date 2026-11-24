@@ -1,0 +1,42 @@
+{
+  "file": "reports/tables/shortlists.parquet",
+  "key": [
+    "decision_date",
+    "approach",
+    "k",
+    "rank"
+  ],
+  "note": "approach in {A, R1, R2, B, C, B_lin}; k in decision.k_values; rank 1..k. Written by picker/evaluate.py.",
+  "columns": [
+    {
+      "name": "decision_date",
+      "type": "date",
+      "nullable": false
+    },
+    {
+      "name": "approach",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "k",
+      "type": "int",
+      "nullable": false
+    },
+    {
+      "name": "rank",
+      "type": "int",
+      "nullable": false
+    },
+    {
+      "name": "pool_id",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "score",
+      "type": "float64",
+      "nullable": false
+    }
+  ]
+}

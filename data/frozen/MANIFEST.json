@@ -1,0 +1,17 @@
+{
+  "charts_on_disk": 14920,
+  "daily_rows": 7483317,
+  "data_source": "DefiLlama yields API",
+  "fetched_at": "2026-11-24T09:44:52.357454+00:00",
+  "files": {
+    "pool_daily.parquet": "8066eef5ee7cf2facfb7e511869412c867d67071e60bb3499bc76f4af33eaee4",
+    "pool_meta.parquet": "c46bc63afea37ec33d7c190fdcb247eaf72c956a6fa404ad9f5e1aadf5ba1070"
+  },
+  "first_date": "2022-02-11",
+  "last_date": "2026-11-24",
+  "pools_listed": 14920,
+  "pools_whose_history_ended": 37,
+  "pools_with_history": 14916,
+  "snapshot_date": "2026-11-24",
+  "source_url": "https://yields.llama.fi/pools"
+}

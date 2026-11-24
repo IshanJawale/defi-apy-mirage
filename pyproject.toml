@@ -1,0 +1,30 @@
+[project]
+name = "deposit-picker"
+version = "0.1.0"
+description = "Picking Where to Deposit: ranking DeFi yield pools for a treasury that can fund only K of them"
+requires-python = ">=3.11"
+dependencies = [
+    "polars==2.1.0",
+    "numpy>=2.2,<2.6",
+    "lightgbm==4.7.0",
+    "scikit-learn==1.9.1",
+    "scipy>=1.14",
+    "faiss-cpu==1.16.0; sys_platform != 'darwin' or platform_release >= '24'",
+    "httpx==0.28.1",
+    "matplotlib==3.11.2",
+    "pyyaml==6.0.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["picker"]

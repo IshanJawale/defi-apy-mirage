@@ -1,0 +1,390 @@
+{
+  "allow_dirty": false,
+  "code_sha256": {
+    "config/default.yaml": "086813ee10ed508aa314d4b06ef9e0bf26ae9e22a70456e4a5c99b81fe308180",
+    "contracts/panel.json": "dee757b9bef56dc138143e9bc2690d958599dd0bcdf5bddbbdb2995a7ef5ed4f",
+    "contracts/pool_daily.json": "34890cf90b5c64dd595f607cb2d182759a49e0efa827ece3f089bfdf76d0bc90",
+    "contracts/pool_meta.json": "4f26cf8ce3633abda756f9840a32139840cd5db4a935d0547ed17e555df6202d",
+    "contracts/shortlists.json": "19da09d2eab5bde1932ff19f8a2bdf892913cd5b95482e6fb48bef2db5e5504e",
+    "picker/__init__.py": "ee51bf3e1c0ae27d28c9e1aa654b0069128b9dbc36afae8912fcb815e8a95953",
+    "picker/config.py": "81c735078675334e23549d9ea5c0891745badc3f5fbea8b7117216f6fa9ea95f",
+    "picker/evaluate.py": "463c0ea0210d5bc7d33b470cee7879e7c80a1f7c801288ee82413e1a9319d4b6",
+    "picker/fetch.py": "387118b7e1fbd993d79005ec08481fc997cf7bcdfd84b0eafc359c6cec20fda6",
+    "picker/freeze.py": "5372742f9e6f4fe84190fe1e8d29e6d83cc5ca75a1ee8a5b1cbe7f1f4dfb9956",
+    "picker/load.py": "e127426ecb337ddc4a609be3cb61146978b991375904444d672bfe92d81c96ce",
+    "picker/metrics.py": "8487219b04d13718e6548da786db4b0c9808d39241568dbe187cf2f5b683f552",
+    "picker/model.py": "c6cd374ee0fdfab27f53ff579455f5f1bda8eb5612bdc5af589180e0f2dd165b",
+    "picker/motifs.py": "e0378d980d123da5cbcf7f4421534b338fcf31582c65869280347fc9b2c87474",
+    "picker/panel.py": "31b3608ef25bf89d09fce402d0d482130b7d7e74f1dec149c16837c8f803e0a0",
+    "picker/rules.py": "936a7d277595f389485c7712ee532891cbf01fce6275695dcff6e07e40f6b7b9",
+    "picker/synth.py": "75cc22dbd54a512eaf1edb13d235079c8960e30177358b118617c8316d3f785c",
+    "run_all.py": "3f18c6ec80b1e38d6149814467d6cab771135ce98d6ca619e18ee72fafb3249b"
+  },
+  "config": {
+    "bootstrap": {
+      "n": 10000,
+      "seed": 11
+    },
+    "categorical_features": [
+      "exposure",
+      "chain",
+      "project",
+      "motif_id"
+    ],
+    "cleaning": {
+      "apy_cap": 1000.0,
+      "end_grace_days": 7,
+      "ffill_max_gap_days": 3
+    },
+    "decision": {
+      "horizon_days": 30,
+      "k_values": [
+        10,
+        30,
+        50
+      ],
+      "last_decision_date": "2026-10-01",
+      "main_k": 30,
+      "max_staleness_days": 7,
+      "min_eligible_pools": 100,
+      "min_history_days": 30,
+      "min_tvl_usd": 1000000
+    },
+    "diversify": {
+      "max_per_chain": 10,
+      "max_per_project": 3
+    },
+    "feature_allow_list": [
+      "apy_now",
+      "apy_base_now",
+      "apy_reward_now",
+      "reward_share",
+      "apy_mean_7",
+      "apy_sd_7",
+      "apy_mean_30",
+      "apy_sd_30",
+      "apy_slope_30",
+      "age_days",
+      "tvl_now",
+      "log_tvl",
+      "tvl_chg_7",
+      "tvl_chg_30",
+      "stablecoin",
+      "exposure",
+      "chain",
+      "project",
+      "project_pools_live",
+      "rank_apy",
+      "rank_apy_base",
+      "rank_tvl",
+      "motif_id",
+      "motif_dist"
+    ],
+    "fetch": {
+      "base_url": "https://yields.llama.fi",
+      "max_retries": 5,
+      "requests_per_second": 1.5,
+      "timeout_seconds": 60
+    },
+    "meta_allow_list": [
+      "pool",
+      "chain",
+      "project",
+      "symbol",
+      "stablecoin",
+      "exposure",
+      "ilRisk",
+      "underlyingTokens",
+      "poolMeta"
+    ],
+    "model": {
+      "grid": {
+        "min_data_in_leaf": [
+          50,
+          200
+        ],
+        "num_leaves": [
+          15,
+          31
+        ]
+      },
+      "huber_alpha": 10.0,
+      "lambda_grid": [
+        0,
+        5,
+        10,
+        20,
+        40
+      ],
+      "learning_rate": 0.05,
+      "n_estimators": 300,
+      "ridge_alpha": 10.0,
+      "seed": 7,
+      "top_chains_for_ridge": 15
+    },
+    "motifs": {
+      "enabled": true,
+      "k": 64,
+      "max_fit_rows": 2000000,
+      "nepochs": 3,
+      "seed": 1234,
+      "stride_days": 5,
+      "window_days": 30
+    },
+    "outcomes": {
+      "collapse_drawdown": 0.5
+    },
+    "paths": {
+      "frozen": "data/frozen",
+      "raw": "data/raw",
+      "reports": "reports",
+      "synthetic": "data/synthetic",
+      "work": "data/work"
+    },
+    "rules": {
+      "r2_min_tvl_usd": 10000000
+    },
+    "sensitivity": {
+      "min_tvl_10m": {
+        "decision.min_tvl_usd": 10000000
+      },
+      "no_apy_cap": {
+        "cleaning.apy_cap": null
+      }
+    },
+    "split": {
+      "holdout_start": "2025-01-01",
+      "validation_start": "2024-01-01"
+    }
+  },
+  "config_sha256": "4ae5f91c607b83a3daeaf6dca5ec2cd53d272803f35a46b426b76a57a3d8973d",
+  "data_manifest": {
+    "charts_on_disk": 14920,
+    "daily_rows": 7483317,
+    "data_source": "DefiLlama yields API",
+    "fetched_at": "2026-11-24T09:44:52.357454+00:00",
+    "files": {
+      "pool_daily.parquet": "8066eef5ee7cf2facfb7e511869412c867d67071e60bb3499bc76f4af33eaee4",
+      "pool_meta.parquet": "c46bc63afea37ec33d7c190fdcb247eaf72c956a6fa404ad9f5e1aadf5ba1070"
+    },
+    "first_date": "2022-02-11",
+    "last_date": "2026-11-24",
+    "pools_listed": 14920,
+    "pools_whose_history_ended": 37,
+    "pools_with_history": 14916,
+    "snapshot_date": "2026-11-24",
+    "source_url": "https://yields.llama.fi/pools"
+  },
+  "git": {
+    "commit": null,
+    "dirty": null
+  },
+  "locked_at": "2026-11-24T17:39:44.606155+00:00",
+  "selection": {
+    "chosen_feature_set": "without_motifs",
+    "data_source": "DefiLlama yields API",
+    "feature_sets": {
+      "with_motifs": {
+        "classifier": {
+          "log_loss": 0.2645151257924208,
+          "min_data_in_leaf": 200,
+          "num_leaves": 15
+        },
+        "lambda": 40.0,
+        "lambda_table": {
+          "0": {
+            "collapse_share": 0.1361111111111111,
+            "mean_headline": 182.49484355555555,
+            "mean_yield": 140.97058639814816,
+            "precision_at_k": 0.8611111111111112
+          },
+          "10": {
+            "collapse_share": 0.13333333333333333,
+            "mean_headline": 182.466545,
+            "mean_yield": 140.4036043787037,
+            "precision_at_k": 0.8638888888888889
+          },
+          "20": {
+            "collapse_share": 0.13333333333333333,
+            "mean_headline": 182.73448297222225,
+            "mean_yield": 140.36423225185186,
+            "precision_at_k": 0.8638888888888889
+          },
+          "40": {
+            "collapse_share": 0.125,
+            "mean_headline": 184.37425899999997,
+            "mean_yield": 140.28158751944446,
+            "precision_at_k": 0.8722222222222222
+          },
+          "5": {
+            "collapse_share": 0.1361111111111111,
+            "mean_headline": 182.49484355555555,
+            "mean_yield": 140.97058639814816,
+            "precision_at_k": 0.8611111111111112
+          }
+        },
+        "regressor": {
+          "min_data_in_leaf": 50,
+          "num_leaves": 31,
+          "spearman": 0.9490558872066291
+        },
+        "validation_mean_yield": 140.28158751944446,
+        "validation_precision_at_k": 0.8722222222222222
+      },
+      "without_motifs": {
+        "classifier": {
+          "log_loss": 0.2589597386941685,
+          "min_data_in_leaf": 200,
+          "num_leaves": 15
+        },
+        "lambda": 40.0,
+        "lambda_table": {
+          "0": {
+            "collapse_share": 0.13333333333333333,
+            "mean_headline": 183.08059655555556,
+            "mean_yield": 141.2620471611111,
+            "precision_at_k": 0.8638888888888889
+          },
+          "10": {
+            "collapse_share": 0.13333333333333333,
+            "mean_headline": 183.23267336111113,
+            "mean_yield": 141.28823047314816,
+            "precision_at_k": 0.8638888888888889
+          },
+          "20": {
+            "collapse_share": 0.13055555555555556,
+            "mean_headline": 183.13540869444444,
+            "mean_yield": 141.36797497777778,
+            "precision_at_k": 0.8666666666666667
+          },
+          "40": {
+            "collapse_share": 0.11388888888888889,
+            "mean_headline": 186.9955158611111,
+            "mean_yield": 141.16762786481482,
+            "precision_at_k": 0.8833333333333333
+          },
+          "5": {
+            "collapse_share": 0.13333333333333333,
+            "mean_headline": 183.23267336111113,
+            "mean_yield": 141.28823047314816,
+            "precision_at_k": 0.8638888888888889
+          }
+        },
+        "regressor": {
+          "min_data_in_leaf": 50,
+          "num_leaves": 15,
+          "spearman": 0.9485667675960842
+        },
+        "validation_mean_yield": 141.16762786481482,
+        "validation_precision_at_k": 0.8833333333333333
+      }
+    },
+    "folds": [
+      {
+        "months": [
+          "2024-01-01",
+          "2024-02-01",
+          "2024-03-01"
+        ],
+        "train_before": "2024-01-01"
+      },
+      {
+        "months": [
+          "2024-04-01",
+          "2024-05-01",
+          "2024-06-01"
+        ],
+        "train_before": "2024-04-01"
+      },
+      {
+        "months": [
+          "2024-07-01",
+          "2024-08-01",
+          "2024-09-01"
+        ],
+        "train_before": "2024-07-01"
+      },
+      {
+        "months": [
+          "2024-10-01",
+          "2024-11-01",
+          "2024-12-01"
+        ],
+        "train_before": "2024-10-01"
+      }
+    ],
+    "linear": {
+      "lambda": 0.0,
+      "lambda_table": {
+        "0": {
+          "collapse_share": 0.1361111111111111,
+          "mean_headline": 190.517905,
+          "mean_yield": 140.81942353425924,
+          "precision_at_k": 0.8611111111111112
+        },
+        "10": {
+          "collapse_share": 0.14166666666666666,
+          "mean_headline": 189.03428277777778,
+          "mean_yield": 141.3192497925926,
+          "precision_at_k": 0.8555555555555556
+        },
+        "20": {
+          "collapse_share": 0.14444444444444446,
+          "mean_headline": 189.29022641666666,
+          "mean_yield": 141.3798967148148,
+          "precision_at_k": 0.8527777777777779
+        },
+        "40": {
+          "collapse_share": 0.14444444444444446,
+          "mean_headline": 186.94691969444443,
+          "mean_yield": 141.60836769166667,
+          "precision_at_k": 0.8527777777777779
+        },
+        "5": {
+          "collapse_share": 0.1361111111111111,
+          "mean_headline": 188.95934119444442,
+          "mean_yield": 140.6474803101852,
+          "precision_at_k": 0.8611111111111112
+        }
+      },
+      "spearman": 0.9169258609192034
+    },
+    "motifs_kept": false,
+    "rules_on_validation": [
+      {
+        "approach": "A",
+        "collapse_share": 0.125,
+        "collapse_share_end": 0.08333333333333333,
+        "k": 30,
+        "mean_headline": 204.86963375000002,
+        "mean_yield": 136.52158618240742,
+        "months": 12,
+        "precision_at_k": 0.8694444444444445,
+        "sd_yield": 34.689396459981765
+      },
+      {
+        "approach": "R1",
+        "collapse_share": 0.08055555555555556,
+        "collapse_share_end": 0.05555555555555555,
+        "k": 30,
+        "mean_headline": 2.2066118611111114,
+        "mean_yield": 2.27968985,
+        "months": 12,
+        "precision_at_k": 0.09722222222222222,
+        "sd_yield": 0.48813358931055856
+      },
+      {
+        "approach": "R2",
+        "collapse_share": 0.07777777777777778,
+        "collapse_share_end": 0.04722222222222222,
+        "k": 30,
+        "mean_headline": 40.90318552777778,
+        "mean_yield": 39.45667461018518,
+        "months": 12,
+        "precision_at_k": 0.9027777777777778,
+        "sd_yield": 14.880987237971494
+      }
+    ]
+  },
+  "source": "frozen"
+}

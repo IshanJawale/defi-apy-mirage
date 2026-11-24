@@ -1,0 +1,190 @@
+{
+  "file": "data/work/<source>/panel.parquet",
+  "key": [
+    "pool_id",
+    "decision_date"
+  ],
+  "note": "Features use date < decision_date; outcomes use decision_date .. +29. Motif features (motif_id_val/ho, motif_dist_val/ho) live in motifs.parquet with the same key, because two codebooks exist. Written by picker/panel.py.",
+  "columns": [
+    {
+      "name": "pool_id",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "last_date",
+      "type": "date",
+      "nullable": false
+    },
+    {
+      "name": "apy_now",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "apy_base_now",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "apy_reward_now",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "tvl_now",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "apy_mean_7",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "apy_sd_7",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "apy_mean_30",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "apy_sd_30",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "apy_slope_30",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "tvl_chg_7",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "tvl_chg_30",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "apy_capped_days",
+      "type": "int",
+      "nullable": false
+    },
+    {
+      "name": "chain",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "project",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "stablecoin",
+      "type": "bool",
+      "nullable": false
+    },
+    {
+      "name": "exposure",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "project_pools_live",
+      "type": "int",
+      "nullable": false
+    },
+    {
+      "name": "decision_date",
+      "type": "date",
+      "nullable": false
+    },
+    {
+      "name": "age_days",
+      "type": "int",
+      "nullable": false
+    },
+    {
+      "name": "reward_share",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "log_tvl",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "eligible",
+      "type": "bool",
+      "nullable": false
+    },
+    {
+      "name": "rank_apy",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "rank_apy_base",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "rank_tvl",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "y_yield",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "tvl_min_window",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "tvl_end_window",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "long_gap_days",
+      "type": "int",
+      "nullable": true
+    },
+    {
+      "name": "outcome_first_date",
+      "type": "date",
+      "nullable": true
+    },
+    {
+      "name": "died_in_window",
+      "type": "bool",
+      "nullable": true
+    },
+    {
+      "name": "y_collapse",
+      "type": "bool",
+      "nullable": true
+    },
+    {
+      "name": "y_collapse_end",
+      "type": "bool",
+      "nullable": true
+    },
+    {
+      "name": "y_good",
+      "type": "bool",
+      "nullable": true
+    }
+  ]
+}

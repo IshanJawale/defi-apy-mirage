@@ -1,0 +1,40 @@
+{
+  "file": "data/frozen/pool_daily.parquet",
+  "key": [
+    "pool_id",
+    "date"
+  ],
+  "note": "One row per pool per UTC date; last API point of the day. Written by picker/freeze.py.",
+  "columns": [
+    {
+      "name": "pool_id",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "date",
+      "type": "date",
+      "nullable": false
+    },
+    {
+      "name": "tvl_usd",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "apy",
+      "type": "float64",
+      "nullable": false
+    },
+    {
+      "name": "apy_base",
+      "type": "float64",
+      "nullable": true
+    },
+    {
+      "name": "apy_reward",
+      "type": "float64",
+      "nullable": true
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "file": "data/frozen/pool_meta.parquet",
+  "key": [
+    "pool_id"
+  ],
+  "note": "Static descriptors only (meta_allow_list in config); first_seen/last_seen/n_points come from history. Written by picker/freeze.py.",
+  "columns": [
+    {
+      "name": "pool_id",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "chain",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "project",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "symbol",
+      "type": "string",
+      "nullable": true
+    },
+    {
+      "name": "stablecoin",
+      "type": "bool",
+      "nullable": false
+    },
+    {
+      "name": "exposure",
+      "type": "string",
+      "nullable": false
+    },
+    {
+      "name": "il_risk",
+      "type": "string",
+      "nullable": true
+    },
+    {
+      "name": "underlying_tokens",
+      "type": "list[string]",
+      "nullable": true
+    },
+    {
+      "name": "pool_meta",
+      "type": "string",
+      "nullable": true
+    },
+    {
+      "name": "first_seen",
+      "type": "date",
+      "nullable": false
+    },
+    {
+      "name": "last_seen",
+      "type": "date",
+      "nullable": false
+    },
+    {
+      "name": "n_points",
+      "type": "int",
+      "nullable": false
+    }
+  ]
+}

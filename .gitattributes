@@ -1,0 +1,6 @@
+# The lock and the frozen data are verified by SHA-256 of their exact bytes, so git must never rewrite their line endings.
+locks/** -text
+data/frozen/** -text
+*.parquet binary
+*.npy binary
+*.png binary
