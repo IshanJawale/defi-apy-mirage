@@ -1,0 +1,111 @@
+<section class="part">
+  <div class="pk">Appendices</div>
+  <div class="pt">Reference</div>
+  <p class="pd">A glossary, every setting, and the full result tables.</p>
+</section>
+
+<h1>Glossary</h1>
+<dl class="glossary">
+  <div><dt>Ablation</dt><dd>Removing one component (here, the motif features) and comparing, to see whether it helps.</dd></div>
+  <div><dt>APR / APY</dt><dd>Annual rate without / with compounding. DefiLlama reports APY.</dd></div>
+  <div><dt>Base APY</dt><dd>The part of the yield paid by real activity: interest from borrowers, fees from traders.</dd></div>
+  <div><dt>Bootstrap</dt><dd>Resampling the observed data with replacement to estimate how much a statistic would vary.</dd></div>
+  <div><dt>Chain</dt><dd>A blockchain (Ethereum, Solana, Base…).</dd></div>
+  <div><dt>Collapse</dt><dd>Here: TVL fell below half of its level at the decision date during the 30 days, or the pool stopped reporting.</dd></div>
+  <div><dt>Confidence (bootstrap) interval</dt><dd>A range that, by the bootstrap's estimate, contains the true mean gap with 95% probability.</dd></div>
+  <div><dt>Contract (data)</dt><dd>The exact column layout a data file must match.</dd></div>
+  <div><dt>Decision date</dt><dd>00:00 UTC on the 1st of a month, when the 30 picks are made.</dd></div>
+  <div><dt>DeFi</dt><dd>Decentralised finance: financial services run by smart contracts on blockchains.</dd></div>
+  <div><dt>Depeg</dt><dd>A stablecoin falling away from its $1 value.</dd></div>
+  <div><dt>Diversification</dt><dd>Spreading picks across protocols and chains so one failure cannot hit them all.</dd></div>
+  <div><dt>e-means</dt><dd>A mini-batch variant of k-means with running averages and automatic step sizes (faiss 1.16).</dd></div>
+  <div><dt>Eligible</dt><dd>TVL ≥ $1M at the last point before t, that point ≤ 7 days old, history ≥ 30 days.</dd></div>
+  <div><dt>Exploit</dt><dd>An attack that drains a smart contract through a bug.</dd></div>
+  <div><dt>Feature</dt><dd>A fact known at decision time that the model uses.</dd></div>
+  <div><dt>Gradient boosting</dt><dd>Building many small decision trees in sequence, each correcting the previous ones' errors.</dd></div>
+  <div><dt>Holdout</dt><dd>Data kept aside and used once, at the end, to measure the locked method.</dd></div>
+  <div><dt>Huber loss</dt><dd>Squared error for small mistakes, absolute error for large ones: robust to spikes.</dd></div>
+  <div><dt>Impermanent loss</dt><dd>The loss a two-token exchange pool depositor suffers when the tokens' prices diverge.</dd></div>
+  <div><dt>Jaccard index</dt><dd>Overlap ÷ union of two sets; 1 = identical lists.</dd></div>
+  <div><dt>k-means</dt><dd>Clustering that places k centres to minimise squared distances to the nearest centre.</dd></div>
+  <div><dt>λ (lambda)</dt><dd>The price of a collapse in APY points, in score = ŷ − λ·p̂.</dd></div>
+  <div><dt>Leakage</dt><dd>Information from after a decision reaching the decision, which inflates backtests.</dd></div>
+  <div><dt>LightGBM</dt><dd>A fast gradient-boosting library.</dd></div>
+  <div><dt>Lock</dt><dd>The file that freezes every choice, fingerprint and setting before the holdout.</dd></div>
+  <div><dt>Log loss</dt><dd>The loss for predicted probabilities; it punishes confident wrong answers.</dd></div>
+  <div><dt>Motif</dt><dd>One of 64 recurring 30-day shapes of APY and TVL, found by clustering.</dd></div>
+  <div><dt>Overfitting</dt><dd>Learning the noise in training data, so the model does worse on new data.</dd></div>
+  <div><dt>Paired difference</dt><dd>B minus A in the same month, which cancels the shared market move.</dd></div>
+  <div><dt>Panel</dt><dd>The table of one row per eligible pool per decision date.</dd></div>
+  <div><dt>Pool</dt><dd>A smart contract where many people deposit together to earn yield.</dd></div>
+  <div><dt>Precision@K</dt><dd>The share of the K picks that paid at least the month's median and did not collapse.</dd></div>
+  <div><dt>Pre-registration</dt><dd>Fixing the method before seeing the test result.</dd></div>
+  <div><dt>Purge</dt><dd>Dropping training rows whose outcome window overlaps the period being validated.</dd></div>
+  <div><dt>p-value</dt><dd>The probability of a result at least this extreme if there were truly no difference.</dd></div>
+  <div><dt>Regression to the mean</dt><dd>Extreme measurements tend to be followed by less extreme ones, because extremes are partly luck.</dd></div>
+  <div><dt>Reward APY</dt><dd>The part of the yield paid in a project's own token to attract deposits.</dd></div>
+  <div><dt>Ridge regression</dt><dd>Linear regression with a penalty on large weights.</dd></div>
+  <div><dt>Risk premium</dt><dd>The extra yield paid for accepting a chance of loss.</dd></div>
+  <div><dt>SHA-256</dt><dd>A fingerprint of a file; any change to the file changes it.</dd></div>
+  <div><dt>Smart contract</dt><dd>A program on a blockchain that holds and moves tokens by its code.</dd></div>
+  <div><dt>Spearman's ρ</dt><dd>Correlation between two rankings.</dd></div>
+  <div><dt>Stablecoin</dt><dd>A token designed to stay worth $1.</dd></div>
+  <div><dt>Survivorship bias</dt><dd>Seeing only the survivors, which makes the past look safer than it was.</dd></div>
+  <div><dt>TVL</dt><dd>Total value locked: the dollar value deposited in a pool.</dd></div>
+  <div><dt>Validation</dt><dd>Data used to choose between versions of a method (here, 2024).</dd></div>
+  <div><dt>Wilcoxon signed-rank test</dt><dd>A test of whether paired differences lean positive or negative, without assuming their distribution.</dd></div>
+  <div><dt>Winner's curse</dt><dd>The tendency of the top pick, chosen on noisy evidence, to disappoint.</dd></div>
+</dl>
+
+<h1>Every setting</h1>
+<p>From <code>config/default.yaml</code>. Changing any of these after the lock invalidates the holdout.</p>
+<table class="compact">
+  <tr><th>Setting</th><th>Value</th><th>Meaning</th></tr>
+  <tr><td>List sizes, main list size</td><td>10, 30, 50; 30</td><td>K, the treasury's capacity</td></tr>
+  <tr><td>Holding period</td><td>30 days</td><td>Each pick is held from t through t + 29</td></tr>
+  <tr><td>Minimum TVL, history, staleness</td><td>$1,000,000; 30 days; 7 days</td><td>Eligibility</td></tr>
+  <tr><td>First decision date</td><td>first month with ≥ 100 eligible pools</td><td>{{first_dec}}</td></tr>
+  <tr><td>Validation / holdout start</td><td>2024-01-01 / 2025-01-01</td><td>Last decision date 2026-10-01</td></tr>
+  <tr><td>APY cap</td><td>1,000%</td><td>Applied before anything else; capped days counted</td></tr>
+  <tr><td>Forward-fill limit, end grace</td><td>3 days; 7 days</td><td>Outcome gaps; when a history has ended</td></tr>
+  <tr><td>Collapse threshold</td><td>50% of TVL at t</td><td>Outcome definition</td></tr>
+  <tr><td>R2 minimum TVL</td><td>$10,000,000</td><td>Rule R2</td></tr>
+  <tr><td>LightGBM</td><td>300 trees, learning rate 0.05, Huber α = 10, seed 7</td><td>Leaves {15, 31}, min rows per leaf {50, 200} tried</td></tr>
+  <tr><td>λ grid</td><td>0, 5, 10, 20, 40</td><td>Chosen: {{lam}} (linear: {{lam_lin}})</td></tr>
+  <tr><td>Ridge</td><td>α = 10, 15 most common chains one-hot</td><td>Linear variant</td></tr>
+  <tr><td>Diversification</td><td>≤ 3 per project, ≤ 10 per chain</td><td>Approach C</td></tr>
+  <tr><td>Motifs</td><td>k = 64, 3 passes, 30-day window, every 5th day, ≤ 2M rows, seed 1234</td><td>Dropped by the ablation</td></tr>
+  <tr><td>Bootstrap</td><td>10,000 resamples of months, seed 11</td><td>95% percentile interval</td></tr>
+  <tr><td>Sensitivity variants</td><td>no APY cap; TVL ≥ $10M</td><td>Scored under the same lock</td></tr>
+</table>
+
+<h1>Month by month</h1>
+<p>Top 30 in each held-out month. From <code>reports/tables/monthly.csv</code> and <code>reports/metrics.json</code>.</p>
+<table class="compact long">
+  <thead><tr><th>Month</th><th class="r">A paid</th><th class="r">B paid</th><th class="r">B lin paid</th><th class="r">R2 paid</th><th class="r">B − A</th><th class="r">A collapsed</th><th class="r">B collapsed</th></tr></thead>
+  {{monthly_table}}
+</table>
+
+<h1>All approaches at every list size</h1>
+<p>Averages over the {{n_months}} held-out months. From <code>reports/metrics.json</code>.</p>
+<table class="compact long">
+  <thead><tr><th>K</th><th>Approach</th><th class="r">Paid</th><th class="r">Spread (sd)</th><th class="r">Advertised</th><th class="r">Precision@K</th><th class="r">Collapsed</th><th class="r">At day 30</th></tr></thead>
+  {{summary_table}}
+</table>
+
+<h1>Where everything lives</h1>
+<p class="small">Lock SHA-256: <code>{{lock}}</code>. Holdout scored {{scored_at}}.</p>
+<table class="compact">
+  <tr><th style="width:38%">Path</th><th>Contents</th></tr>
+  <tr><td><code>data/frozen/</code></td><td>The frozen daily history and pool metadata, with <code>MANIFEST.json</code></td></tr>
+  <tr><td><code>data/work/frozen/</code></td><td>The panel, motifs, codebooks, motif profiles and benchmark</td></tr>
+  <tr><td><code>locks/frozen.lock.json</code> + <code>.sha256</code></td><td>The lock (pre-registration)</td></tr>
+  <tr><td><code>reports/metrics.json</code></td><td>Every holdout result, stamped with the lock hash</td></tr>
+  <tr><td><code>reports/selection.json</code></td><td>Every 2024 validation choice</td></tr>
+  <tr><td><code>reports/tables/</code></td><td>Monthly results, summaries, shortlists, predictions, swaps, Jaccard, the λ illustration</td></tr>
+  <tr><td><code>reports/sensitivity/</code></td><td>The two sensitivity runs</td></tr>
+  <tr><td><code>reports/figures/</code></td><td>The pipeline's figures</td></tr>
+  <tr><td><code>DECISIONS.md</code>, <code>THEORY.md</code>, <code>BUILD.md</code></td><td>The decision log, the reasoning, the brief</td></tr>
+  <tr><td><code>dashboard/</code></td><td>The interactive dashboard</td></tr>
+  <tr><td><code>docs/explainer/</code></td><td>The source of this document</td></tr>
+</table>

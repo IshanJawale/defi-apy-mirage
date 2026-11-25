@@ -1,0 +1,150 @@
+<section class="part">
+  <div class="pk">Part I</div>
+  <div class="pt">The world: money, risk and decentralised finance</div>
+  <p class="pd">Before we can ask whether a model picks better deposits, we need to know what a deposit earns, why some earn more than others, what can go wrong, and what exactly the treasury is choosing between.</p>
+  <p class="pmap">Interest and yield → risk and return → crypto and stablecoins → decentralised finance → where a pool's yield comes from → how pools collapse → the data source → the treasury's problem</p>
+</section>
+
+<h1>Interest, yield and APY</h1>
+<p class="lede">Lending money is a service. The person who borrows pays for it, and that payment is interest.</p>
+
+<h2>Why money earns interest at all</h2>
+<p>If you lend someone 100 rupees today and they promise to repay 100 rupees in a year, you have lost something. You could not use the money for a year, prices may have risen in the meantime, and they might not repay at all. So lenders ask for more than they lent. The extra is <b>interest</b>, and it compensates for three things:</p>
+<ul>
+  <li><b>Time.</b> Money now is more useful than the same money later. This is called the <em>time value of money</em>.</li>
+  <li><b>Inflation.</b> If prices rise 5% a year, 100 rupees next year buys less than 100 rupees today.</li>
+  <li><b>Risk.</b> The borrower might not pay you back. The riskier the borrower, the higher the interest you demand.</li>
+</ul>
+<p>The general word for what an investment earns is <b>yield</b>. Interest on a loan is one kind of yield. Fees earned by providing a service, or rewards paid to attract your money, are others. In this project, "yield" means whatever a deposit pays you for having your money in it.</p>
+
+<h2>Rates are quoted per year</h2>
+<p>To compare investments that last different lengths of time, everyone quotes the rate <b>per year</b>. A deposit that pays 1% a month is quoted as about 12% a year, even if you only keep your money there for a month. That is why this project talks about yields like "172% a year" while the treasury only holds each deposit for 30 days: the 30-day earnings are roughly one twelfth of the yearly rate.</p>
+
+<h2>APR and APY: simple and compound</h2>
+<p>There are two ways to state a yearly rate. <b>APR</b> (annual percentage rate) is the simple rate: the interest for one period multiplied by the number of periods in a year. <b>APY</b> (annual percentage yield) includes <b>compounding</b>, meaning interest earned on earlier interest. If interest is added to your balance every day and then itself earns interest, a year of that grows faster than the simple rate suggests.</p>
+<div class="formula">APY = (1 + APR / n)<sup>n</sup> − 1        <span class="c">n = how many times a year interest is added</span>
+
+Example: APR 100%, added daily (n = 365):  (1 + 1/365)<sup>365</sup> − 1 = 171.5%   → APY 171.5%</div>
+<figure class="half">{{fig:compound}}
+<figcaption><b>The same quoted rate pays more when it compounds more often.</b> At low rates the difference is small; at the rates seen in DeFi (often above 100%) it is large. DefiLlama reports APY, so all yields in this project already include compounding. Pure arithmetic, not data.</figcaption></figure>
+
+<div class="box key"><span class="bt">Key idea</span><p>An APY is a <b>forecast written as a fact</b>. It says "if today's rate continued unchanged for a whole year, with compounding, you would earn this much". Nothing guarantees the rate continues. The gap between the advertised APY and what is actually paid is the heart of this project.</p></div>
+
+<h1>Risk and return</h1>
+<p class="lede">Higher returns are almost always payment for taking more risk. Understanding this one fact explains most of what we find.</p>
+
+<h2>What risk means</h2>
+<p>An investment is <b>risky</b> when its outcome is uncertain. A government savings bond pays a known amount; a startup's shares might multiply or go to zero. Statisticians describe an uncertain outcome by its <b>expected value</b> (the average you would get if you could repeat the situation many times) and its <b>spread</b> (how far individual outcomes typically fall from that average, often measured by the <em>standard deviation</em>).</p>
+<div class="box example"><span class="bt">Example</span><p>Deposit X pays 5% for certain. Deposit Y pays 60% with probability 0.9, but with probability 0.1 the money is stolen and you lose everything (−100%). Expected yield of Y = 0.9 × 60% + 0.1 × (−100%) = 54% − 10% = 44%. Y has a higher expected yield than X, but a 1-in-10 chance of disaster. Whether Y is "better" depends on how much you mind disasters.</p></div>
+
+<h2>Why high yields come with risk: no free lunch</h2>
+<p>Suppose a perfectly safe deposit paid 50% while every other safe deposit paid 5%. People would move their money into it. More money chasing the same opportunity drives its rate down, until it no longer stands out. So in a working market, <b>a rate that stays far above similar opportunities usually means one of two things</b>:</p>
+<ol>
+  <li>it is <b>temporary</b>: new money has not arrived yet, and when it does the rate will fall; or</li>
+  <li>it is <b>payment for risk</b>: people are being paid extra to accept a chance of loss.</li>
+</ol>
+<p>Economists call the second the <b>risk premium</b>. This "equilibrium argument" is the economic backbone of the project. It predicts that sorting by advertised rate will select temporary spikes and risky deposits.</p>
+
+<h2>Risk-adjusted choices</h2>
+<p>A sensible investor does not maximise yield alone. They trade yield against risk, accepting less yield for less risk according to their preferences. Our model makes this trade-off explicit with a single number, λ (lambda), which says how many points of yield we are willing to give up to avoid one unit of collapse probability ({{ref:score}}).</p>
+
+<h1>Crypto, tokens and stablecoins</h1>
+<p class="lede">Only as much crypto as you need to follow the project.</p>
+<h2>Blockchains and tokens</h2>
+<p>A <b>blockchain</b> is a shared public ledger, a list of transactions that thousands of computers keep identical copies of, so no single party controls it. <b>Ethereum</b>, <b>Solana</b>, <b>Base</b>, <b>Arbitrum</b> and BSC are examples; each is called a <b>chain</b>. A <b>token</b> is a unit of value recorded on a chain. Some tokens are currencies (ETH on Ethereum); others represent a share in something, or a reward.</p>
+<h2>Smart contracts</h2>
+<p>A <b>smart contract</b> is a program stored on a blockchain that holds and moves tokens according to its code, with no company in the middle. If you deposit tokens into a smart contract, the code, and only the code, decides what happens to them. This is powerful but dangerous: a bug in the code can let an attacker take everything ({{ref:collapse}}).</p>
+<h2>Stablecoins</h2>
+<p>Most crypto prices swing wildly. A <b>stablecoin</b> is a token designed to stay worth exactly one US dollar (examples: USDC, USDT, DAI). A treasury holding "idle stablecoins" holds dollars in crypto form and wants them to earn yield without taking price risk. When a stablecoin falls below one dollar, this is called a <b>depeg</b>, and it is one way deposits fail. In our data about {{stable_share}} of eligible pool-months were in stablecoin pools.</p>
+
+<h1>Decentralised finance (DeFi)</h1>
+<p class="lede">DeFi rebuilds banking services, such as lending, borrowing and currency exchange, out of smart contracts. Anyone can deposit, and depositors earn the yield.</p>
+
+<h2>Pools</h2>
+<p>Almost every DeFi service works through a <b>pool</b>: a smart contract where many people deposit the same tokens together. In this project each of the roughly fifteen thousand "places to deposit" is a pool. A pool belongs to a <b>project</b> (the protocol that wrote the contract, such as Aave or Uniswap) and lives on one <b>chain</b>.</p>
+<table class="compact">
+  <tr><th style="width:24%">Kind of pool</th><th>How it pays depositors</th><th style="width:22%">Examples in our data</th></tr>
+  <tr><td><b>Lending pool</b></td><td>Depositors' tokens are lent to borrowers, who pay interest. The rate rises when borrowing demand is high.</td><td>aave-v3, morpho-blue</td></tr>
+  <tr><td><b>Liquidity pool</b> (exchange)</td><td>Depositors supply two tokens so traders can swap between them; every trade pays a small fee to depositors.</td><td>uniswap-v3, uniswap-v2, curve-dex</td></tr>
+  <tr><td><b>Yield aggregator / booster</b></td><td>Deposits into other pools and adds extra rewards or automates compounding.</td><td>convex-finance, beefy</td></tr>
+  <tr><td><b>Staking</b></td><td>Tokens help secure a blockchain and earn newly created tokens.</td><td>various</td></tr>
+</table>
+
+<h2>TVL: how much is in a pool</h2>
+<p><b>TVL</b> (total value locked) is the dollar value of everything deposited in a pool. It measures size and, loosely, trust: a pool holding $500 million has convinced many depositors. TVL matters three ways here:</p>
+<ul>
+  <li><b>Capacity.</b> A treasury cannot put a large sum into a pool holding $1 million without becoming most of the pool.</li>
+  <li><b>Dilution.</b> If a pool pays a fixed amount of rewards, more TVL means each dollar gets less ({{ref:yieldsrc}}).</li>
+  <li><b>Collapse.</b> When depositors flee, TVL falls; a sharp fall is how we detect a collapse ({{ref:collapse}}).</li>
+</ul>
+<p>The largest single chain in our data is Ethereum ({{eth_rows}} of {{panel_rows}} eligible pool-months), and the most frequent projects are uniswap-v3, uniswap-v2, curve-dex and aave-v3. The panel covers {{n_pools_panel}} distinct pools across {{n_chains}} chains and {{n_projects}} projects.</p>
+
+<h2>Impermanent loss and other things APY ignores</h2>
+<p>A deposit in a two-token exchange pool can lose value when the two tokens' prices move apart. This is called <b>impermanent loss</b>, and it is not counted in APY. Nor are changes in the price of a non-stable token you deposited. APY is a statement about income, not total return. This project, like the brief, measures <b>yield only</b> ({{ref:limits}} lists this as a limitation).</p>
+
+<h1 data-key="yieldsrc">Where a pool's yield comes from</h1>
+<p class="lede">An advertised APY is the sum of two very different things. Telling them apart is the first clue for seeing through a headline rate.</p>
+
+<div class="formula">APY  =  base APY  +  reward APY
+
+<span class="c">base APY    paid by real activity: borrowers' interest, traders' fees</span>
+<span class="c">reward APY  paid in the project's own token, handed out to attract deposits</span></div>
+
+<h2>Base APY: paid by activity</h2>
+<p><b>Base APY</b> comes from someone genuinely paying for a service: borrowers paying interest, traders paying swap fees. It lasts as long as that activity lasts. It can still change, but it is not designed to fade.</p>
+
+<h2>Reward APY: a promotion that destroys itself</h2>
+<p><b>Reward APY</b> is marketing. A project issues its own token and gives it to depositors to attract money. This is often called <em>liquidity mining</em> or <em>yield farming</em>. Roughly:</p>
+<div class="formula">reward APY  ≈  (number of reward tokens paid per year × price of one reward token) ÷ TVL</div>
+<p>Two forces push this down after a pool advertises a high reward rate:</p>
+<ol>
+  <li><b>Dilution.</b> Money flows in to chase the rate. TVL rises, the fixed rewards are split among more dollars, and the reward APY falls.</li>
+  <li><b>Selling pressure.</b> Recipients sell the reward tokens they receive. The token's price falls, so the same number of tokens is worth less.</li>
+</ol>
+<p>So a high reward APY partly <b>destroys itself</b>. Our data include a pool's base and reward split, and a feature called <code>reward_share</code> (the fraction of the APY that comes from rewards).</p>
+
+<div class="box warn"><span class="bt">What the data actually say: a surprise</span>
+<p>The textbook story predicts that reward-heavy pools keep less of their advertised rate. In our data the picture is messier. Among pools in the top tenth by APY on their decision date, pools with no reward component paid on average {{r0_paid}} after advertising {{r0_adv}} ({{r0_kept}} kept). Pools with 75–100% rewards paid {{r100_paid}} after advertising {{r100_adv}} ({{r100_kept}} kept). The middle groups even paid a little <em>more</em> than advertised. Two lessons follow. The decay is real overall ({{ref:rtm}}), but the reward/base split alone does not explain it. And the median list in every approach had a reward share of 0% ({{ref:composition}}). Most of today's high rates are high <em>base</em> rates, such as fees in volatile new pools.</p></div>
+<figure>{{fig:reward_retention}}
+<figcaption><b>How much of the advertised rate was paid, by reward share, for pools in the top 10% by APY on their date.</b> Computed for this document from <code>panel.parquet</code> (all {{dates}} decision dates). "Kept" = mean paid ÷ mean advertised. Group sizes are shown under each label.</figcaption></figure>
+
+<h1 data-key="collapse">How pools fail: collapse</h1>
+<p class="lede">The second half of the problem: a pool can stop paying because it no longer exists in any useful sense.</p>
+<h2>Ways a pool goes wrong</h2>
+<ul>
+  <li><b>Exploit (hack).</b> An attacker finds a bug in the smart contract and drains the deposits.</li>
+  <li><b>Depeg.</b> A stablecoin or wrapped token in the pool loses its value, so depositors hold something worth less than they put in.</li>
+  <li><b>Rug pull.</b> The people behind a project take the money and disappear.</li>
+  <li><b>Capital flight.</b> Depositors lose confidence (or the rewards stop) and leave en masse. The pool may survive but its yield and usefulness collapse.</li>
+</ul>
+<h2>How we measure it without guessing</h2>
+<p>We cannot read news reports about each of fifteen thousand pools, and we must not invent labels. So collapse is defined mechanically from the published daily data. A pool <b>collapsed</b> during a 30-day hold if its TVL fell <b>below half</b> of its level on the decision date at any point in the window, or if its history <b>ended</b> inside the window (it stopped reporting). Most exploits, depegs, rug pulls and stampedes show up this way. The exact definition and edge cases are in {{ref:outcomes}}. Across every eligible pool-month in the data, {{base_collapse}} collapsed by this definition.</p>
+<div class="box key"><span class="bt">Key idea</span><p>A TVL drop is a <b>proxy</b> for a disaster, not a direct record of one. A pool can halve its TVL because one big depositor left, which is not a disaster for anyone else. Equally, a pool can lose your money through a depeg while its dollar TVL falls only partly. The proxy is imperfect but objective, and it is computed the same way for every approach.</p></div>
+
+<h1>The data source: DefiLlama</h1>
+<p><b>DefiLlama</b> is a free, public aggregator that tracks DeFi protocols. Its yields service publishes two things we use. Both are free and need no key:</p>
+<table class="compact">
+  <tr><th style="width:36%">Endpoint</th><th>What it gives</th><th style="width:28%">What we keep</th></tr>
+  <tr><td><code>yields.llama.fi/pools</code></td><td>The list of pools alive today, with descriptors and many statistics computed "as of today".</td><td>Only static descriptors: pool id, chain, project, symbol, stablecoin flag, exposure, IL risk, underlying tokens.</td></tr>
+  <tr><td><code>yields.llama.fi/chart/&lt;pool_id&gt;</code></td><td>The full daily history of one pool: TVL, APY, base APY, reward APY.</td><td>Everything: this is the raw material for features and outcomes.</td></tr>
+</table>
+<p>The "as of today" statistics in the pool list (today's TVL, today's APY, DefiLlama's own predictions, 30-day averages) are deliberately thrown away when the data is loaded. They describe the present, so using them to judge a decision made in 2025 would let information from the future leak into the past ({{ref:leakage}}).</p>
+
+<h1>The treasury's problem</h1>
+<p class="lede">Now we can state the problem precisely.</p>
+<div class="box"><span class="bt">Problem statement</span>
+<p>A treasury holding idle stablecoins can actively manage only <b>K = 30</b> DeFi yield positions at a time, out of roughly fifteen thousand pools that each advertise a rate. On the 1st of each month it picks 30 eligible pools to hold for 30 days, using <b>only information published before that day</b>. A good choice earns a high <b>realised</b> yield over the 30 days without the pool collapsing. Can a ranking built only from that day's information pick 30 pools that pay more than the 30 highest advertised rates? And how much of any gain does a simple rule already capture?</p></div>
+<h2>Why this is a good machine-learning problem</h2>
+<ul>
+  <li><b>Far more options than capacity.</b> Thousands of eligible pools, room for 30: the choice matters.</li>
+  <li><b>The outcome is observable.</b> DefiLlama publishes what each pool actually paid, so we judge decisions against reality, never against invented labels.</li>
+  <li><b>The naive rule is real.</b> Yield websites sort by APY, so beating rule A means something practical.</li>
+  <li><b>There is a reason to expect it to fail.</b> Regression to the mean and the risk premium predict that rule A disappoints. We test a hypothesis rather than fishing for patterns.</li>
+</ul>
+<h2>What the project does not claim</h2>
+<ul>
+  <li>Not total return including token price moves or impermanent loss: yield only.</li>
+  <li>Not a prediction of hacks: collapse is measured after the fact and estimated as a probability.</li>
+  <li>Not position sizing: every pick gets an equal share.</li>
+  <li>Not investment advice.</li>
+</ul>

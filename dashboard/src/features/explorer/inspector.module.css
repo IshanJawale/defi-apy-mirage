@@ -1,0 +1,9 @@
+.table { width: 100%; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.table th { text-align: left; font-weight: var(--fw-regular); color: var(--ink-2); padding: 5px 0; white-space: nowrap; }
+.table td { padding: 5px 0 5px var(--sp-3); text-align: right; color: var(--ink-2); white-space: nowrap; }
+.table td b { color: var(--ink); font-weight: var(--fw-medium); }
+.table tr + tr th, .table tr + tr td { border-top: var(--hair) dotted var(--rule); }
+.table .up { color: var(--up); }
+.table .down, .down { color: var(--down); }
+.up { color: var(--up); }
+.inlineDot { display: inline-block; margin-right: var(--sp-2); vertical-align: baseline; }

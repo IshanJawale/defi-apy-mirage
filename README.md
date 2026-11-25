@@ -110,31 +110,52 @@ tests/               leakage, outcomes, rules, lock, contracts, fold and allow-l
 dashboard/           React + three.js dashboard (see below); dashboard/scripts/export_data.py feeds it
 ```
 
+## The whole project explained (PDF)
+
+`docs/Picking-Where-to-Deposit-Explained.pdf` explains the project from first principles (interest and APY, risk, DeFi, regression
+to the mean, the models, leakage, the bootstrap) through the experiment and every finding, for a reader new to the field.
+Every number in it is filled in from `reports/` and `data/` when it is built:
+`.venv/Scripts/python docs/explainer/make_figures.py` then `.venv/Scripts/python docs/explainer/build.py` (needs Chrome).
+
 ## Dashboard
 
-`dashboard/` is a React + TypeScript app (Vite) with hand-built D3/SVG charts and two three.js figures. Five pages:
+`dashboard/` is a React + TypeScript app (Vite) with hand-built D3/SVG charts on one shared chart core and two three.js
+figures on one shared 3D stage. Four sections, numbered in the masthead:
 
-- **Overview**: one giant figure, B's realised APY, above a chart of every month; move across the chart and the figure
-  follows the month under the cursor. Then the gaps against A and R2 with their intervals, promised against paid,
-  every approach in one table, and the 3D cloud of the latest month.
-- **Months**: pick a held-out month from a bar chart of B − A; what A, B and R2 paid; the 3D cloud of every eligible
-  pool (placed only by what was known on the day, coloured by who picked it or by what it paid next); the lists side by
-  side with advertised against paid. Each pool opens its own page (daily APY, capped at 1,000% like the pipeline, and TVL).
-- **Strategies**: every approach by month for any list size and measure, the gaps with intervals for the main run and
-  both sensitivity runs, list size, and the yield–risk dial.
-- **Method**: the eight pipeline steps, a real pool-month turned into its 60-number motif vector, the two sets of shapes
-  on a timeline, e-means against Lloyd's k-means (measured), all 64 shapes in 3D, the motif ablation, how λ and the trees
-  were chosen, and what the tests guarantee.
-- **Data**: sources, counts, survivorship, eligible pools per month, and the frozen-file and lock hashes.
+- **01 Verdict**: the result as one sentence and three figures (B − A and B − R2 with their 95% intervals, collapse share),
+  then realised APY per month with the paired B − A gap beneath it on the same axis (one crosshair reads both; the
+  figures follow it), promised against paid, what B swapped out of A's list, what each list held, and every approach in one table.
+- **02 Explorer** (`/explore/:date`): pick a held-out month from a strip of B − A bars; the 3D cloud of every eligible pool
+  (placed only by what was known on the day, coloured by who picked it or by what it paid next) with real axes, back-wall
+  grids, drop lines, view presets, zoom, reset, auto-rotate and full screen; a rail with the month's figures, layer
+  toggles and the pool under the pointer; the lists side by side, sortable. Any pool opens in a side drawer at
+  `/pool/:id` (daily APY, capped at 1,000% like the pipeline, and TVL) without leaving the month.
+- **03 Robustness**: every approach by month for any list size and measure, a forest plot of every gap for the main run
+  and both sensitivity runs (optionally by year), list size, the yield–risk dial, and the summary table.
+- **04 Method**: Pipeline (the eight steps, the shape-training timeline, what the tests guarantee), Motifs (a real
+  pool-month as its 60-number vector, all 64 shapes in 3D linked to a scatter, e-means against Lloyd, the ablation),
+  Selection (how λ and the trees were chosen, the purged folds) and Data (counts, survivorship, eligible pools per month,
+  sources, frozen-file and lock hashes).
 
-Design: white paper and black ink (or the same design inverted in dark mode, toggled in the top bar), colour only for
-B (blue) and A (orange), everything else grey with direct labels; one typeface, Archivo, using its width axis; no cards,
-shadows or gradients. Charts, tables and 3D figures use the full window width; running text keeps a reading measure.
+Old links (`/months`, `/strategies`, `/data`, `/model`, `/motifs`) redirect to their new homes.
+
+Design: a machine-room terminal language (after typesafe.ai). Paper and graphite grounds; pink marks model B and
+whatever you are touching (window title bars, plates, chips and clickable rows turn pink on hover or focus); sage
+dot-grid plates hold the headline figures; every section is a window whose title bar names the pipeline file its numbers
+came from. Series: B pink, A ink, R2 blue, C pale pink dashed, R1 grey, B lin deep rose dotted; green marks gains, red
+collapse. Both 3D views sit on a graphite dot-grid display. Dark mode is the same design on graphite, toggled in the
+masthead. Type is Host Grotesk (headings and body), Fragment Mono (labels, chart ticks) and VT323 (window title bars
+only). Tokens live in `src/design/tokens.css`; components use CSS modules.
+
+Typography and accessibility follow the UX4G guidelines (uxdt.nic.in) where the design allows: 16px body text with 1.5
+line height, sizes in rem, every text colour at 4.5:1 contrast or better, 48px touch targets on touch screens,
+a skip link, keyboard operation of every chart and control, and a text-size switch (A / A+) in the masthead.
+`npm test` runs 54 unit tests (data selectors, formatting, the verdict rule, the 3D coordinate mapping and label layout).
 
 `npm run data` runs `dashboard/scripts/export_data.py`, which copies numbers from the pipeline's files into JSON; the
 dashboard computes no metric, and every panel names its source file. **Until the holdout has been scored, the export
 contains nothing dated on or after 1 Jan 2025** (no 2025–26 outcomes, no 2025–26 daily history), so browsing the
-dashboard before the lock cannot contaminate the one-time test. Colours per approach are fixed across pages (validated palette). The built site (`npm run build`, output in `dashboard/dist/`) is static and works
+dashboard before the lock cannot contaminate the one-time test. The built site (`npm run build`, output in `dashboard/dist/`) is static and works
 from any folder.
 
 ## Outputs

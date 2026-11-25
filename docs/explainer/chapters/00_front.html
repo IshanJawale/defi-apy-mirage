@@ -1,0 +1,65 @@
+<section class="cover">
+  <div class="kicker">Machine Learning for Business Analytics · Plaksha MS-AI · Monsoon 2026</div>
+  <h1 class="title" data-notoc>Picking Where to Deposit</h1>
+  <p class="sub">The whole project, explained from first principles: what money in decentralised finance earns, why the obvious way of choosing goes wrong, the model we built to do better, how we tested it without fooling ourselves, and exactly what we found.</p>
+  <p class="claim">On {{n_months}} months the model had never seen, its 30 picks a month paid <b>{{B_y}}</b> against <b>{{A_y}}</b> for the naive rule: <b>{{gBA}} points a month</b> (95% interval {{gBA_lo}} to {{gBA_hi}}). It was better in {{gBA_won}} months, but it was not safer, and the edge nearly vanishes among large pools.</p>
+  <div class="meta">
+    <b>Data</b> DefiLlama yields API, frozen {{snapshot}} · {{pools_listed}} pools listed · {{daily_rows}} daily rows<br />
+    <b>Holdout</b> January 2025 – October 2026, scored once, lock <span class="mono" style="background:none;color:#f5f1e8">{{lock6}}…</span><br />
+    <b>Every number</b> in this document is filled in from the pipeline's own output files when the PDF is built.
+  </div>
+  <div class="band"><div></div><div></div><div></div><div></div></div>
+</section>
+
+<!--TOC-->
+
+<h1>The whole project on one page</h1>
+<p class="lede">If you read nothing else, read this. Every idea here is explained properly, starting from zero, later in the document.</p>
+
+<h2>The question</h2>
+<p>There are about fifteen thousand places on the internet where you can deposit cryptocurrency and earn interest. Each one advertises a yearly rate, called its <b>APY</b>. Imagine a company treasury that holds spare money and can manage only <b>30</b> of these deposits at a time. On the 1st of every month it must choose its 30 for the next 30 days, using only what is known on that day.</p>
+<p>The obvious rule is to <b>take the 30 highest advertised rates</b>. Websites that list these deposits sort them exactly that way. We call this rule <b>A</b>. The project asks a simple question: <em>can a model that looks more carefully at the same public information choose a better 30 than rule A?</em> "Better" means the deposits actually <b>paid</b> more over the following 30 days, and did not <b>collapse</b> (lose most of the money deposited in them).</p>
+
+<h2>Why the obvious rule should fail</h2>
+<p>An advertised rate is partly a lasting level, partly a temporary spike, and partly noise. When you pick the very highest of fifteen thousand, you mostly pick spikes and noise, which fade the next month. This is <b>regression to the mean</b>, also called the winner's curse. High rates are also often <b>payment for risk</b>: they are high because something might go wrong. So rule A should promise more than it delivers, and should be risky.</p>
+
+<h2>What we built</h2>
+<ul>
+  <li>A frozen copy of every pool's full daily history from DefiLlama: {{pools_hist}} pools, {{daily_rows}} daily rows from {{first_date}} to {{last_date}}.</li>
+  <li>A <b>panel</b>: one row per eligible pool per month ({{panel_rows}} rows over {{dates}} months). Each row holds 22 facts known <em>before</em> the decision date (the features) and three things measured <em>after</em> it (the outcomes).</li>
+  <li><b>Model B</b>: two machine-learning models. One predicts the yield a pool will actually pay; the other predicts the probability it collapses. B ranks pools by <code>predicted yield − λ × collapse probability</code>, with λ = {{lam}}.</li>
+  <li>Five other approaches to compare against: R1 (largest pools), R2 (highest <em>base</em> rate among pools over $10M), C (B with a diversification limit) and B lin (the same idea with simple linear models).</li>
+  <li>Strict protection against cheating by accident: choices made on 2024 only, a <b>lock</b> file that freezes every choice before the test, and a <b>holdout</b> of 22 months (January 2025 – October 2026) scored exactly once.</li>
+</ul>
+
+<h2>What we found</h2>
+<div class="figs">
+  <div><div class="l">B against A, mean monthly gap</div><div class="v up">{{gBA}} pts</div><div class="f">95% interval {{gBA_lo}} to {{gBA_hi}}; B ahead in {{gBA_won}} months</div></div>
+  <div><div class="l">Picks that collapsed</div><div class="v">{{B_coll}} <span class="small">B</span> · {{A_coll}} <span class="small">A</span></div><div class="f">B is not safer than A</div></div>
+  <div><div class="l">Linear model against A</div><div class="v up">{{gBlinA}} pts</div><div class="f">The simpler model did slightly better than LightGBM</div></div>
+</div>
+<ol>
+  <li><b>The model beat the naive rule, reliably but modestly.</b> {{B_y}} against {{A_y}} a year (annualised rates over 30-day holds). The gap is {{gBA}} points a month, the 95% interval stays above zero, and it was similar in 2025 ({{gBA_2025}}) and 2026 ({{gBA_2026}}).</li>
+  <li><b>The gain came from yield, not safety.</b> B's picks collapsed {{B_coll}} of the time, A's {{A_coll}}. The hoped-for "higher yield <em>and</em> fewer collapses" did not happen.</li>
+  <li><b>Advertised rates overstate what is paid.</b> A's lists advertised {{A_head}} and paid {{A_y}}; R2's lists, built on base rates, advertised {{R2_head}} and paid {{R2_y}}.</li>
+  <li><b>The fancy model was not needed.</b> Linear models given the same information did slightly better ({{Blin_y}}, {{gBlinA}} points against A). The "shape" features (motifs) did not help and were left out.</li>
+  <li><b>The edge lives mostly in small pools.</b> Among pools with at least $10M deposited, B's advantage shrinks to {{s_min_tvl_10m_gBA}} points (interval {{s_min_tvl_10m_gBA_lo}} to {{s_min_tvl_10m_gBA_hi}}), barely above zero.</li>
+  <li><b>High yield here means high risk.</b> The safe rule R2 paid only {{R2_y}} but collapsed {{R2_coll}}. B paid {{gBR2}} points more than R2 and collapsed far more often. That is a risk premium, not a free lunch.</li>
+</ol>
+
+<h1>How to read this document</h1>
+<p class="lede">This document assumes no background in finance, crypto, statistics or machine learning. It builds every idea it needs, in order.</p>
+<table class="compact">
+  <tr><th style="width:18%">Part</th><th>What it covers</th><th style="width:28%">Skip it if you already know…</th></tr>
+  <tr><td><b>I. The world</b></td><td>Interest and yield, risk and return, crypto and stablecoins, decentralised finance, where a pool's yield comes from, how pools collapse, the treasury's problem.</td><td>DeFi, APY vs APR, liquidity pools, TVL.</td></tr>
+  <tr><td><b>II. The tools</b></td><td>Signal and noise, regression to the mean, supervised learning, loss functions, linear models, decision trees and gradient boosting, ranking metrics, the yield–risk score, leakage, time-series validation, the bootstrap, clustering.</td><td>Standard ML and statistics.</td></tr>
+  <tr><td><b>III. The experiment</b></td><td>The data, the panel, every feature and outcome, the six approaches, model selection on 2024, the motifs, the lock and the one-time holdout, the tests.</td><td>Nothing: this is the project itself.</td></tr>
+  <tr><td><b>IV. The findings</b></td><td>Every result, with charts, intervals and what each does and does not show.</td><td>Nothing.</td></tr>
+  <tr><td><b>V. Meaning and limits</b></td><td>What we can and cannot claim, the limitations, what a treasury should take away, what comes next.</td><td>Nothing.</td></tr>
+  <tr><td><b>VI. The software</b></td><td>How the pipeline and the dashboard are built, and how to reproduce everything.</td><td>If you only care about the findings.</td></tr>
+  <tr><td><b>Appendices</b></td><td>Glossary, feature dictionary, all settings, all result tables.</td><td>Use as reference.</td></tr>
+</table>
+<div class="box"><span class="bt">Conventions</span>
+<p><b>APY values are percentages per year.</b> "Paid 177.6%" means that pools in the list paid, on average over the 30-day hold, at a rate that would be 177.6% if sustained for a year. The 30-day hold itself earns about one twelfth of that. <b>"Points"</b> means percentage points of APY: going from 172% to 177.6% is a gain of 5.6 points.</p>
+<p><b>The six approaches</b> keep the same names and colours throughout: <span class="sw" style="background:#cc6a93"></span><b>B</b> the model, <span class="sw" style="background:#174d56"></span><b>A</b> top headline APY, <span class="sw" style="background:#b58a10"></span><b>R2</b> top base APY among pools over $10M, <span class="sw" style="background:#e09ab6"></span><b>C</b> B diversified, <span class="sw" style="background:#8c8e88"></span><b>R1</b> largest pools, <span class="sw" style="background:#7e3a60"></span><b>B lin</b> the linear model.</p>
+<p><b>Charts and numbers</b> come from the pipeline's files (<code>reports/</code> and <code>data/work/</code>). A few descriptive charts in Part II were computed for this document from the same panel. They are marked as such, and they choose nothing.</p></div>

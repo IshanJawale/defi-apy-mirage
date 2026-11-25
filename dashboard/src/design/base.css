@@ -1,0 +1,46 @@
+/* Element defaults and the few global utilities every module relies on. Component styling lives in *.module.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--mast-h) + var(--sp-5)); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+}
+h1, h2, h3, h4, p, dl, dd, figure { margin: 0; }
+h1, h2, h3, h4 { font-weight: var(--fw-medium); letter-spacing: var(--track-tight); line-height: var(--lh-tight); }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+code, kbd, samp { font-family: var(--font-mono); font-size: 0.86em; }
+table { border-collapse: collapse; }
+::selection { background: var(--pink); color: var(--graphite); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tnum { font-variant-numeric: tabular-nums; }
+/* symbols that capitalisation would change (λ → Λ) opt out of Title Case */
+.nocase { text-transform: none; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* A sage hardware plate. Ink stays dark on it in both themes, so its tokens are re-pointed locally. */
+.plate {
+  --ink: var(--graphite); --ink-2: #2f3a3a; --ink-3: #3f4a4a; --rule: rgba(30, 30, 30, 0.35); --rule-soft: rgba(30, 30, 30, 0.18);
+  --rule-strong: var(--graphite); --up: #0a5c35; --down: #9c2410; --s-B: #b83a62; --s-A: var(--graphite); --bg: var(--sage);
+  background: var(--dots), var(--sage); color: var(--graphite);
+}
+
+/* route change: a short cross-fade through the View Transitions API */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-2); animation-timing-function: steps(4, end); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+}

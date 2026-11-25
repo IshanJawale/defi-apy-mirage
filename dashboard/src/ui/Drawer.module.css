@@ -1,0 +1,24 @@
+.root { position: fixed; inset: 0; z-index: var(--z-drawer); }
+.scrim {
+  position: absolute; inset: 0; background: var(--dots-light), rgba(30, 30, 30, 0.55);
+  animation: fade var(--dur-2) steps(3, end);
+}
+.panel {
+  position: absolute; top: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3); width: min(680px, calc(100vw - 24px)); background: var(--window);
+  border: var(--hair) solid var(--graphite); box-shadow: 8px 8px 0 var(--graphite); display: flex; flex-direction: column;
+  animation: slide var(--dur-3) steps(6, end); outline: none;
+}
+.bar {
+  flex: none; display: flex; align-items: center; gap: var(--sp-3); height: 32px; padding-left: var(--sp-3); background: var(--graphite); color: #f4f4f2;
+  font-family: var(--font-pixel); font-size: var(--fs-pixel); line-height: 1;
+}
+.barTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.close {
+  margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: var(--pink); color: var(--graphite);
+}
+.close:hover { background: #f4f4f2; }
+.scroll { overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-5) var(--sp-5) var(--sp-7); flex: 1; min-height: 0; }
+@keyframes slide { from { transform: translateX(32px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@media (max-width: 639px) { .panel { inset: 0; width: 100vw; box-shadow: none; border: 0; } .scroll { padding: var(--sp-4) var(--sp-4) var(--sp-7); } }
+

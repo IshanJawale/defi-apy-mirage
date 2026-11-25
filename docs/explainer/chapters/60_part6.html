@@ -1,0 +1,65 @@
+<section class="part">
+  <div class="pk">Part VI</div>
+  <div class="pt">The software</div>
+  <p class="pd">How the pipeline and the dashboard are built, how numbers flow through them, and how to reproduce every result in this document.</p>
+</section>
+
+<h1>The pipeline</h1>
+<p class="lede">Python, organised so that numbers are created once and only ever read afterwards.</p>
+<table class="compact">
+  <tr><th style="width:24%">Module</th><th>Job</th></tr>
+  <tr><td><code>picker/fetch.py</code></td><td>Downloads the pool list and every pool's history: rate-limited, retrying, resumable.</td></tr>
+  <tr><td><code>picker/freeze.py</code></td><td>Writes the two frozen Parquet files and <code>MANIFEST.json</code> with row counts and SHA-256 hashes; validates both against their contracts.</td></tr>
+  <tr><td><code>picker/load.py</code></td><td>The contract validator used by every step.</td></tr>
+  <tr><td><code>picker/panel.py</code></td><td>Cleaning, decision dates, eligibility, the 22 features and the outcomes; writes <code>panel.parquet</code>.</td></tr>
+  <tr><td><code>picker/motifs.py</code></td><td>The 60-number window vectors, the two e-means codebooks, assignment, motif profiles and the speed benchmark.</td></tr>
+  <tr><td><code>picker/rules.py</code></td><td>Rules A, R1, R2 and the diversified fill used by C.</td></tr>
+  <tr><td><code>picker/model.py</code></td><td>LightGBM and linear models, purged quarterly folds, hyperparameter and λ selection, the motif ablation, the final fit.</td></tr>
+  <tr><td><code>picker/metrics.py</code></td><td>Per-month scoring, summaries, within-date Spearman, log loss, the bootstrap and Jaccard.</td></tr>
+  <tr><td><code>picker/evaluate.py</code></td><td>Validation, the lock, the one-time holdout, the sensitivity runs; stamps every output with the lock hash.</td></tr>
+  <tr><td><code>picker/figures.py</code></td><td>The report figures, each stamped with source and lock.</td></tr>
+  <tr><td><code>run_all.py</code></td><td>The single entry point: tests, then every step from the frozen data. No network, no keys, about two minutes.</td></tr>
+</table>
+<h2>Design principles</h2>
+<ul>
+  <li><b>Data flows one way.</b> Numbers are created in the research core and only read below it, so no display layer can change a result.</li>
+  <li><b>Artefacts don't change once written.</b> The frozen data is hashed, the lock is fixed before the holdout, and outputs are stamped.</li>
+  <li><b>Configuration over code.</b> Every tunable (K, the λ grid, caps, thresholds, seeds) lives in <code>config/default.yaml</code>; changing any of it after the lock invalidates the holdout.</li>
+  <li><b>A decision log.</b> <code>DECISIONS.md</code> records what was built, how and why, phase by phase, including the wrinkles reported in this document.</li>
+</ul>
+
+<h1>The dashboard</h1>
+<p class="lede">An interactive companion to this document: a React and TypeScript web app that reads JSON exported from the pipeline's files. It computes no metric of its own.</p>
+<table class="compact">
+  <tr><th style="width:18%">Section</th><th>What it shows</th></tr>
+  <tr><td><b>01 Verdict</b></td><td>The headline statement and figures with their intervals. Realised APY by month with the B − A gap on the same axis (one crosshair reads both). Promised against paid, the swap, the composition, and every approach in one table.</td></tr>
+  <tr><td><b>02 Explorer</b></td><td>Any held-out month: a strip of monthly gaps; a 3D cloud of every eligible pool, placed only by what was known on the day; a rail with the month's figures; and the lists side by side. Any pool opens its daily history in a side drawer.</td></tr>
+  <tr><td><b>03 Robustness</b></td><td>Every approach by month for any list size and measure, a forest plot of every gap with the sensitivity runs, list size, the λ dial, and the summary.</td></tr>
+  <tr><td><b>04 Method</b></td><td>The pipeline, the motifs (including all 64 shapes in 3D), how λ and the trees were chosen, and the data and its fingerprints.</td></tr>
+</table>
+<figure><img src="{{SHOT_CLOUD}}" alt="The 3D opportunity cloud" />
+<figcaption><b>The opportunity cloud (Explorer).</b> Each sphere is one eligible pool on 1 October 2026. Across is headline APY (log), up is TVL (log), depth is the reward share. Pink: only B picked it; teal: only A; mustard: both; grey: neither. The view rotates, zooms and pans, and hovering a pool shows its numbers. The axes and the 0.01%–1,000% and $1M–$10B clamps are exactly those of the analysis.</figcaption></figure>
+<p>The cloud makes Finding 3 visible: A's picks sit at the far right of the APY axis by construction, while B's substitutions come from slightly further left, at rates more likely to hold.</p>
+<figure><img src="{{SHOT_MOTIF}}" alt="The motif landscape" />
+<figcaption><b>The motif landscape (Method).</b> All 64 learned 30-day shapes as ribbons, ordered front to back by how often a collapse followed them (training rows only), coloured from muted teal (rarely) to coral (often).</figcaption></figure>
+<h2>How it is engineered</h2>
+<ul>
+  <li><b>One data contract.</b> <code>dashboard/scripts/export_data.py</code> copies numbers from <code>reports/</code> and <code>data/</code> into JSON. Until a source's holdout has been scored, nothing dated on or after 1 January 2025 is exported, so browsing cannot contaminate the one-time test.</li>
+  <li><b>A design system.</b> Colour, type, spacing and motion tokens; the cream-and-teal palette, with series colours validated for colour-vision deficiency in light and dark themes; Geist and Geist Mono type.</li>
+  <li><b>One chart system.</b> Shared axes, tooltips and number formats for every 2D chart, built on D3 scales; a shared 3D stage (three.js via react-three-fiber) with real axes, camera-adaptive back walls, view presets, zoom, reset and full screen. It renders only on demand, and only while on screen.</li>
+  <li><b>Tests.</b> 54 unit tests of the data selectors, number formatting, the verdict rule, the 3D coordinate mapping and the axis-label layout; type-checked and built cleanly; every page checked at four screen widths in both themes.</li>
+</ul>
+
+<h1>Reproducing everything</h1>
+<div class="formula"><span class="c"># the results (Python 3.11+, no network, about two minutes)</span>
+python -m venv .venv  &amp;&amp;  .venv/Scripts/activate      <span class="c"># source .venv/bin/activate on macOS/Linux</span>
+pip install -e ".[dev]"
+python run_all.py --check                               <span class="c"># 25 tests, then every step from data/frozen</span>
+
+<span class="c"># the dashboard (Node.js 20.19+)</span>
+cd dashboard  &amp;&amp;  npm install  &amp;&amp;  npm run data  &amp;&amp;  npm run dev
+npm test                                                <span class="c"># 54 unit tests</span>
+
+<span class="c"># this document</span>
+python docs/explainer/make_figures.py  &amp;&amp;  python docs/explainer/build.py</div>
+<p>Fetching fresh data (<code>python -m picker.fetch pools</code>, <code>charts</code>, then <code>python -m picker.freeze</code>) takes several hours. New data no longer matches the lock, so the holdout refuses to run until a new lock is written. That would be a new, separately reported holdout.</p>

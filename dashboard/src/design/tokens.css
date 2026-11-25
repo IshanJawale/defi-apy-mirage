@@ -1,0 +1,206 @@
+/* Design tokens. The single source of every colour, size and duration in the app.
+   Language: a machine-room terminal. Two grounds (paper and graphite), one signal colour (pink) that marks the model and
+   anything the reader is touching, sage "hardware" panels with a dot grid, chrome-grey windows with black title bars.
+   Series: B pink, A ink, R2 signal blue, C pale pink dashed, R1 grey, B lin deep rose dotted. */
+:root {
+  /* raw palette */
+  --paper: #fbfbfa;
+  --graphite: #1e1e1e;
+  --graphite-2: #262626;
+  --graphite-3: #333333;
+  --pink: #f386a1;
+  --pink-deep: #d9577c;
+  --pink-wash: #fbd3dd;
+  --sage: #abbab9;
+  --sage-deep: #8fa2a1;
+  --chrome: #dedede;
+  --chrome-2: #ececea;
+  --signal-blue: #2f45e0;
+  --grey-500: #7d7d78;
+
+  /* type */
+  --font-sans: "Host Grotesk Variable", "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "Fragment Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --font-pixel: "VT323", "Fragment Mono", ui-monospace, monospace;
+  /* Body 16px; display sizes are deliberately enormous and tight, as in the reference. Every size in rem. */
+  --fs-eyebrow: 0.75rem;    /* 12, mono labels */
+  --fs-caption: 0.8125rem;  /* 13 */
+  --fs-small: 0.875rem;     /* 14 */
+  --fs-body: 1rem;          /* 16 */
+  --fs-lede: 1.1875rem;     /* 19 */
+  --fs-h3: 1.25rem;         /* 20 */
+  --fs-h2: clamp(1.5rem, 1.2rem + 0.9vw, 2rem);            /* 24 → 32 */
+  --fs-h1: clamp(2.75rem, 1.6rem + 4.2vw, 6.25rem);        /* 44 → 100 */
+  --fs-display: clamp(3.25rem, 1.4rem + 6.6vw, 9rem);      /* 52 → 144 */
+  --fs-statement: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem); /* 20 → 24 */
+  --fs-fig-m: clamp(1.75rem, 1.4rem + 1vw, 2.375rem);      /* 28 → 38 */
+  --fs-fig-l: clamp(2.25rem, 1.7rem + 1.8vw, 3.25rem);     /* 36 → 52 */
+  --fs-pixel: 1.25rem;      /* VT323 runs small: 20px reads like 13px */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-strong: 600;
+  --lh-display: 0.86;
+  --lh-tight: 1.08;
+  --lh-snug: 1.35;
+  --lh-body: 1.5;
+  --track-display: -0.035em;
+  --track-tight: -0.015em;
+  --track-fig: -0.025em;
+  --track-mono: 0.01em;
+  --target: 48px;
+
+  /* space (4px base) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --sp-9: 96px;
+  --gutter: clamp(16px, 2.6vw, 40px);
+  --col-gap: clamp(12px, 1.6vw, 24px);
+  --max: 1440px;
+  --max-wide: 1680px;
+  --measure: 64ch;
+  --mast-h: 52px;
+  --bar-h: 26px;            /* window title bar */
+  --chip-h: 30px;
+
+  /* shape and depth: everything is square; depth is a hard offset, never a blur */
+  --r-control: 0px;
+  --r-float: 0px;
+  --hair: 1px;
+  --rule-w: 2px;
+  --shadow-float: 4px 4px 0 var(--graphite);
+  --z-sticky: 20;
+  --z-mast: 30;
+  --z-float: 40;
+  --z-drawer: 50;
+
+  /* dot grid used on hardware panels and the 3D stage */
+  --dots: radial-gradient(circle at 1px 1px, rgba(30, 30, 30, 0.22) 1px, transparent 1.2px) 0 0 / 7px 7px;
+  --dots-light: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.13) 1px, transparent 1.2px) 0 0 / 8px 8px;
+
+  /* motion: short and mechanical */
+  --dur-1: 90ms;
+  --dur-2: 160ms;
+  --dur-3: 260ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* ---------------------------------------------------------------- light theme (default) */
+  --bg: var(--paper);
+  --bg-recessed: var(--chrome-2);
+  --bg-raised: #ffffff;
+  --bg-hover: var(--pink-wash);
+  --ink: var(--graphite);
+  --ink-2: #4f4f4c;
+  --ink-3: #6b6b67;          /* 5.1:1 on paper */
+  --rule: #d4d4d0;
+  --rule-soft: #e9e9e6;
+  --rule-strong: var(--graphite);
+  --brand: var(--graphite);
+  --on-brand: var(--paper);
+  --signal: var(--pink);
+  --on-signal: var(--graphite);
+  --focus: var(--pink-deep);
+  --select-wash: rgba(243, 134, 161, 0.28);
+  --select-line: var(--pink-deep);
+  --mast-bg: rgba(251, 251, 250, 0.9);
+  --bar: var(--graphite);
+  --on-bar: #f4f4f2;
+  --panel: var(--sage);
+  --chip: var(--chrome);
+  --window: var(--bg);
+  --window-edge: var(--graphite);
+
+  --up: #0b7a45;
+  --up-fill: #2fb877;
+  --down: #c2341c;
+  --down-fill: #ef6a4c;
+  --warn: #8a5a00;
+
+  /* series: stroke steps */
+  --s-B: #e8628a;
+  --s-A: var(--graphite);
+  --s-R2: var(--signal-blue);
+  --s-C: #f0a3b8;
+  --s-R1: #9a9a94;
+  --s-B_lin: #8e2448;
+
+  /* 3D stage: a graphite display in both themes */
+  --stage-bg: var(--graphite);
+  --stage-grid: #3a3a3a;
+  --stage-edge: #5c5c5a;
+  --stage-ink: #f4f4f2;
+  --stage-ink-2: #b9b9b4;
+  --stage-select: #ffffff;
+  --pt-B: var(--pink);
+  --pt-A: #f4f4f2;
+  --pt-none: #8f8f8a;
+  --pt-both: #f2d04b;
+  --pt-good: #3fcf8e;
+  --pt-bad: #ff5a36;
+  --ramp-lo: #5f7473;
+  --ramp-hi: var(--pink);
+
+  /* period colours (eligible-pools chart, timeline) */
+  --period-training: #c9c9c4;
+  --period-validation: var(--sage-deep);
+  --period-holdout: var(--s-B);
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- dark theme: graphite room */
+[data-theme="dark"] {
+  --bg: var(--graphite);
+  --bg-recessed: #191919;
+  --bg-raised: var(--graphite-2);
+  --bg-hover: rgba(243, 134, 161, 0.16);
+  --ink: #f4f4f2;
+  --ink-2: #c2c2bd;
+  --ink-3: #9d9d98;
+  --rule: #3d3d3b;
+  --rule-soft: #2e2e2d;
+  --rule-strong: #f4f4f2;
+  --brand: #f4f4f2;
+  --on-brand: var(--graphite);
+  --focus: var(--pink);
+  --select-wash: rgba(243, 134, 161, 0.2);
+  --select-line: var(--pink);
+  --mast-bg: rgba(30, 30, 30, 0.9);
+  --bar: #000000;
+  --on-bar: #f4f4f2;
+  --chip: var(--graphite-3);
+  --window: var(--graphite-2);
+  --window-edge: #4a4a48;
+  --shadow-float: 4px 4px 0 #000000;
+  --dots: radial-gradient(circle at 1px 1px, rgba(30, 30, 30, 0.24) 1px, transparent 1.2px) 0 0 / 7px 7px;
+
+  --up: #4fd69a;
+  --up-fill: #3fcf8e;
+  --down: #ff7a5c;
+  --down-fill: #ff5a36;
+  --warn: #f2d04b;
+
+  --s-B: var(--pink);
+  --s-A: #f4f4f2;
+  --s-R2: #8494ff;
+  --s-C: #b8607a;
+  --s-R1: #7d7d78;
+  --s-B_lin: #ffc2d2;
+
+  --stage-bg: #161616;
+  --stage-grid: #333333;
+
+  --period-training: #4a4a48;
+  --period-validation: var(--sage-deep);
+  --period-holdout: var(--s-B);
+
+  color-scheme: dark;
+}
+
+/* Hardware panels keep dark ink in both themes: they are sage plates, not page. */

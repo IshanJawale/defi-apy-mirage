@@ -1,0 +1,169 @@
+<section class="part">
+  <div class="pk">Part II</div>
+  <div class="pt">The tools: statistics and machine learning from the ground up</div>
+  <p class="pd">Why picking the highest rates disappoints, how a machine learns from examples, how we turn predictions into a list of 30, and how we test the result without fooling ourselves.</p>
+  <p class="pmap">Signal and noise → supervised learning → loss functions → linear models → trees and boosting → ranking and the yield–risk score → leakage and honest testing → uncertainty and the bootstrap → clustering and motifs → comparing lists</p>
+</section>
+
+<h1 data-key="rtm">Signal, noise and regression to the mean</h1>
+<p class="lede">The single most important statistical idea in this project: when you pick the most extreme measurements, you mostly pick luck.</p>
+
+<h2>Three parts of an advertised rate</h2>
+<p>Think of the APY a pool shows on one particular day as three things added together:</p>
+<div class="formula">observed APY  =  lasting level  +  temporary spike  +  noise
+
+<span class="c">lasting level    what the pool tends to pay, month after month</span>
+<span class="c">temporary spike  a burst that fades: a reward promotion, a fee surge, a short squeeze</span>
+<span class="c">noise            day-to-day randomness in how the rate is measured and reported</span></div>
+<p>Only the lasting level carries forward into next month. The spike fades, and the noise is as likely to go down as up.</p>
+
+<h2>Why the top of a list is mostly luck</h2>
+<p>Imagine 15,000 pools that all have the same lasting level of 10%, plus random spikes and noise. Rank them by today's observed APY and take the top 30. Those 30 are not better pools: they are the 30 that happened to have the biggest upward spikes and noise <em>today</em>. Next month their spikes fade and their noise is fresh, so their average falls back towards 10%. This is <b>regression to the mean</b>. In auctions and contests it is called the <b>winner's curse</b>: whoever wins a competition decided partly by luck was, on average, lucky.</p>
+<p>Real pools do differ in their lasting levels, so the top 30 by APY contains some genuinely good pools too. But the more the observed rate depends on spikes and noise, the more the top of the list is inflated, and the more it will disappoint.</p>
+
+<div class="box example"><span class="bt">Example with numbers</span><p>A pool's lasting level is 40% and today it shows 300%: the extra 260 points are a spike that halves every couple of weeks plus some lucky noise. Next month it pays, say, 90%. Rule A would have chosen it because of the 300%; a careful reader would have asked how much of that 300% was the 40%.</p></div>
+
+<h2>The evidence in our data</h2>
+<figure>{{fig:rtm}}
+<figcaption><b>Advertised against paid, for every eligible pool-month.</b> Pools are sorted into 20 groups by where their APY ranked among that day's eligible pools. In the top 5% the average advertised rate was {{rtm_adv}} and the average paid over the next 30 days was {{rtm_paid}} ({{rtm_kept}} kept). Coral shading: the promise exceeded the payment; green: the payment exceeded the promise. Computed for this document from <code>panel.parquet</code>; log scale.</figcaption></figure>
+<p>Regression to the mean works in both directions. At the bottom of the ranking (green shading) pools paid <em>more</em> than they advertised, because a rate that is unusually low today tends to recover. At the top (coral shading) the promise exceeds the payment. The very top 30 of each month, which is what rule A picks, shows the strongest version of this: A's lists advertised {{A_head}} on average and paid {{A_y}} ({{ref:promised}}).</p>
+
+<div class="box key"><span class="bt">Key idea</span><p>Regression to the mean is not a market inefficiency that someone forgot to exploit. It is an unavoidable property of selecting on a noisy measurement. The model's job is to estimate the <b>lasting</b> part of each pool's rate from clues in its history. It does not need to forecast the market.</p></div>
+
+<h1>Learning from examples: supervised machine learning</h1>
+<p class="lede">Machine learning, in the form used here, means fitting a function that turns known facts into a prediction, using many past examples where we know the right answer.</p>
+<h2>Features, labels and examples</h2>
+<ul>
+  <li>An <b>example</b> (or row) is one situation: here, one pool on one decision date.</li>
+  <li>The <b>features</b> are the facts known at that moment: the pool's APY today, its TVL, how stable its APY has been, and so on.</li>
+  <li>The <b>label</b> (or target, or outcome) is what we want to predict, measured later: the yield the pool actually paid over the next 30 days, or whether it collapsed.</li>
+</ul>
+<p>A <b>model</b> is a function <i>f</i>(features) → prediction. <b>Training</b> means choosing the function's internal settings (its <em>parameters</em>) so that its predictions match the labels on past examples as closely as possible. Learning from examples with known answers is called <b>supervised learning</b>. Predicting a number (yield) is <b>regression</b>; predicting a yes/no (collapse) is <b>classification</b>.</p>
+
+<h2>Generalisation and overfitting</h2>
+<p>A model is useful only if it works on <b>new</b> examples it was not trained on. A flexible enough model can memorise its training examples perfectly and still be useless on new ones. It has learned the noise along with the signal, which is called <b>overfitting</b>. The cure is to test on data the model never saw, and to limit the model's flexibility (<em>regularisation</em>). Settings that control flexibility but are not learned from the data, such as how big each tree may grow, are called <b>hyperparameters</b>. They are chosen by testing several and keeping the best on separate data.</p>
+
+<h2>Three kinds of data</h2>
+<table class="compact">
+  <tr><th style="width:20%">Set</th><th>Used for</th><th style="width:30%">In this project</th></tr>
+  <tr><td><b>Training</b></td><td>Fitting the model's parameters.</td><td>Decision dates from April 2022 onwards whose 30-day outcome had already closed.</td></tr>
+  <tr><td><b>Validation</b></td><td>Choosing between versions: hyperparameters, λ, whether to use motifs.</td><td>The 12 months of 2024.</td></tr>
+  <tr><td><b>Test (holdout)</b></td><td>One final, honest measurement of the chosen version. Never used to choose anything.</td><td>The 22 months January 2025 – October 2026, scored once.</td></tr>
+</table>
+<p>If the test set is used to make choices, even informally ("that didn't work, let me try something else"), it stops being a test. This is why the project locks every choice before touching the holdout ({{ref:lock}}).</p>
+
+<h1>Measuring error: loss functions</h1>
+<p class="lede">To train a model you must say what "wrong" costs. That rule is the loss function, and it shapes what the model learns.</p>
+<h2>Squared error</h2>
+<p>The classic choice for regression: the loss of one prediction is (prediction − truth)². Averaging it over many examples gives the <em>mean squared error</em>. Squaring makes big mistakes very expensive. A miss of 100 points costs 10,000, as much as a hundred misses of 10 points. With yields that occasionally spike to hundreds or a thousand percent, a squared-error model would bend itself around a few extreme pools.</p>
+<h2>Huber loss: robust to spikes</h2>
+<p>The <b>Huber loss</b> behaves like squared error for small mistakes and like absolute error (|prediction − truth|) for large ones. The switch happens at a threshold α, set here to 10 APY points. A pool that paid 900% instead of the predicted 100% still counts as a large error, but it does not dominate everything else. Our yield model uses Huber loss for exactly this reason.</p>
+<div class="formula">Huber(e) = ½ e²             if |e| ≤ α
+           α (|e| − ½ α)     if |e| > α          <span class="c">e = prediction − truth, α = 10 points</span></div>
+<h2>Log loss: for probabilities</h2>
+<p>The collapse model outputs a <b>probability</b> p̂ between 0 and 1. Its loss is the <b>log loss</b> (cross-entropy): −log(p̂) if the pool did collapse and −log(1 − p̂) if it did not. Confidently wrong predictions are punished hard: saying 1% for a pool that then collapsed costs −log(0.01) ≈ 4.6. Saying 50% costs only 0.69. A model trained this way gives probabilities that mean what they say. We also use log loss to choose between collapse models on validation.</p>
+
+<h1>Linear models</h1>
+<p class="lede">The simplest models: a weighted sum of the features. They are the honest check on anything more complicated.</p>
+<h2>Linear regression and ridge</h2>
+<p>A linear model predicts yield as w<sub>1</sub>×feature<sub>1</sub> + w<sub>2</sub>×feature<sub>2</sub> + … + b. Training finds the weights w and the intercept b that minimise squared error. <b>Ridge regression</b> adds a penalty on large weights (α × the sum of the squared weights, α = 10 here). This keeps the model from leaning too hard on any single feature, a form of regularisation that helps when features are correlated, as ours are.</p>
+<p>Before fitting, each numeric feature is <b>standardised</b> (its mean subtracted and the result divided by its standard deviation), so weights are comparable. Missing values are filled with the training median. The categorical features <b>chain</b> and <b>exposure</b> become <b>one-hot</b> columns: a 0/1 column for each of the 15 most common chains, and one for "multi-token exposure".</p>
+<h2>Logistic regression</h2>
+<p>For collapse, the linear model passes the weighted sum through the <b>logistic function</b> 1 / (1 + e<sup>−z</sup>), which squashes any number into a probability between 0 and 1. This is <b>logistic regression</b>, trained with log loss.</p>
+<div class="box key"><span class="bt">Why include a simple model</span><p>Linear models cannot capture interactions such as "a high reward share is dangerous mainly when TVL is also falling" unless you build them by hand. If a linear model nevertheless does as well as a complex one, the complexity is not earning its keep. In this project it did as well or better ({{ref:linear}}).</p></div>
+
+<h1>Decision trees and gradient boosting</h1>
+<p class="lede">The main model is LightGBM, a gradient-boosted ensemble of decision trees. Here is what that means, one layer at a time.</p>
+<h2>A decision tree</h2>
+<p>A <b>decision tree</b> asks a sequence of yes/no questions about the features, such as "is reward share above 0.6?" and then "did TVL fall more than 20% last month?". Each question splits the examples into two groups. At the end of each path (a <b>leaf</b>) the tree predicts the average label of the training examples that ended up there. Trees capture <b>interactions</b> naturally, because the second question is asked only within the group selected by the first. They also cope with features on very different scales, and with missing values.</p>
+<p>Two hyperparameters control a tree's flexibility: <b>num_leaves</b> (how many end groups it may have; we tried 15 and 31) and <b>min_data_in_leaf</b> (the fewest training examples a leaf may hold; we tried 50 and 200). Fewer leaves and larger minimums mean simpler, more cautious trees.</p>
+<h2>Boosting: many small trees, each fixing the last</h2>
+<p>One tree is crude. <b>Gradient boosting</b> builds hundreds of small trees in sequence. Each new tree is trained to correct the errors that all the previous trees together still make. Its contribution is shrunk by a <b>learning rate</b> (0.05 here), so the ensemble improves in small, careful steps. We use 300 trees. The final prediction is the sum of all the trees' small contributions. "Gradient" refers to the mathematical rule for what "the remaining error" means under a given loss: Huber for yield, log loss for collapse.</p>
+<h2>LightGBM</h2>
+<p><b>LightGBM</b> is a fast, widely used implementation of gradient boosting. It grows trees leaf by leaf and handles categorical features (such as chain, project and exposure) directly. Here it runs single-threaded in deterministic mode with a fixed seed, so two runs give identical results.</p>
+
+<h1>Choosing 30: ranking, not predicting</h1>
+<p class="lede">The treasury does not need to know exactly what each pool will pay. It needs to know which 30 will pay the most. That changes how we judge the model.</p>
+<h2>Only the order matters</h2>
+<p>This is <b>top-K selection under a capacity limit</b>. If the model predicts 50% for every pool that will really pay 100%, its predictions are badly wrong but its <em>ranking</em> may be perfect. Conversely, a model with low average error over all 15,000 pools can still pick a poor top 30. So the main measures are about the top of the list, not about average error.</p>
+<h2>The measures</h2>
+<table class="compact">
+  <tr><th style="width:26%">Measure</th><th>Definition</th><th style="width:28%">Why</th></tr>
+  <tr><td><b>Mean realised yield</b></td><td>The equal-weighted average of what the 30 picks actually paid over their 30 days, then averaged over months.</td><td>What the treasury earns. The headline measure.</td></tr>
+  <tr><td><b>Collapse share</b></td><td>The fraction of picks that collapsed.</td><td>What the treasury risks.</td></tr>
+  <tr><td><b>Precision@K</b></td><td>The fraction of the K picks that were "good": they paid at least that month's median yield among eligible pools, and did not collapse.</td><td>Rewards yield and safety together, in one number.</td></tr>
+  <tr><td><b>Within-date Spearman ρ</b></td><td>On each date, the rank correlation between predicted and realised yield over all eligible pools, averaged over dates.</td><td>How well the whole ordering matches reality; used to choose the yield model's hyperparameters.</td></tr>
+</table>
+<p><b>Spearman's rank correlation</b> replaces each value by its rank and measures how closely the two rankings agree: +1 is identical order, 0 is unrelated, −1 is reversed.</p>
+<h2>Ranks against the market</h2>
+<p>Markets change. Yields that were extraordinary in 2022 were ordinary in 2025. A model trained on raw APY levels learns what "high" meant in its training years, and that may not carry over. So the features include each pool's <b>percentile among that day's eligible pools</b> for APY, base APY and TVL. This matches the decision, which is itself relative.</p>
+
+<h2 data-key="score">The yield–risk score</h2>
+<p>Model B combines two separate predictions for every pool:</p>
+<div class="formula">score  =  ŷ  −  λ · p̂
+
+<span class="c">ŷ   predicted realised yield over the next 30 days (APY points), from the Huber LightGBM regressor</span>
+<span class="c">p̂   predicted probability of collapse in those 30 days, from the LightGBM classifier</span>
+<span class="c">λ   the price of a collapse in APY points: how much yield we give up to avoid one unit of collapse probability</span></div>
+<p>At λ = 0 the model ignores risk. As λ rises it gives up predicted yield to avoid predicted collapse. With λ = {{lam}}, a pool with a 50% collapse probability is marked down by {{lam}} × 0.5 = 20 points. Keeping yield and collapse as <b>two models</b> rather than one blended target makes this trade-off a visible dial. You can see what each setting does, and λ itself is chosen on validation data ({{ref:lambda}}).</p>
+<div class="box"><span class="bt">Why subtract rather than multiply?</span><p>If a collapse wipes out a hold's yield, the expected realised yield is roughly ŷ × (1 − p̂). That is ŷ − ŷ·p̂: a penalty proportional to the predicted yield itself. Our linear penalty λ·p̂ is simpler and keeps λ in fixed units (APY points), so it can be read and compared directly. Since the realised yield ŷ already partly reflects collapses (a dead pool pays 0 for its remaining days), λ is an <em>extra</em> aversion to collapse on top of the yield it costs.</p></div>
+
+<h1 data-key="leakage">Not fooling yourself: leakage and honest testing</h1>
+<p class="lede">A backtest asks what would have happened if we had used this method in the past. Its result means something only if the method could not see anything it would not have known at the time.</p>
+<h2>Look-ahead leakage</h2>
+<p><b>Leakage</b> is any route by which information from after the decision reaches the decision. It makes backtests look far better than reality, and it is the most common way data projects fool themselves. The project closes each route explicitly:</p>
+<table class="compact">
+  <tr><th style="width:30%">Route</th><th>How it leaks</th><th style="width:30%">What we do</th></tr>
+  <tr><td><b>Feature windows</b></td><td>A feature computed with data from on or after the decision date.</td><td>Features use only daily points dated before t; tested by scrambling the future.</td></tr>
+  <tr><td><b>Snapshot fields</b></td><td>Today's statistics (TVL, APY, predictions) used to describe a pool in 2024.</td><td>Dropped at load; a feature allow-list refuses anything else.</td></tr>
+  <tr><td><b>Overlapping outcomes</b></td><td>The label for 1 December covers 1–30 December. Training on it and validating on December lets the label peek at validation days.</td><td>The <b>purge</b>: train only on rows whose window closed before the fold begins.</td></tr>
+  <tr><td><b>Random splits</b></td><td>Shuffling rows into training and test puts 2025 rows in training while testing on 2023.</td><td>Splits by time only.</td></tr>
+  <tr><td><b>Shapes learned from the future</b></td><td>Motif clusters fitted on data that includes the test period.</td><td>Two codebooks, each fitted only on windows ending before its cutoff; tested.</td></tr>
+  <tr><td><b>Repeated looks</b></td><td>Checking the test result, adjusting, checking again.</td><td>The lock: choices frozen before a single look at the holdout.</td></tr>
+  <tr><td><b>Language models</b></td><td>An AI model trained in 2026 already "knows" which protocols failed in 2025.</td><td>No language model touches any feature, label or choice.</td></tr>
+</table>
+<h2>Survivorship bias</h2>
+<p>DefiLlama's pool list contains pools that <b>exist today</b>. A pool that died completely before the snapshot is mostly missing from the list, so its history is missing from our data. A backtest therefore sees a world where fewer pools die than really did. This flatters any risk-loving rule, A especially, and it means our collapse rates are <b>lower bounds</b>. Only {{ended}} of {{pools_hist}} listed pools have a history that ended before the snapshot, which shows how few dead pools survive in the list. The fix for the future is to save snapshots every hour from now on (Part V).</p>
+<h2 data-key="purge">Time-ordered validation and the purge</h2>
+<p>The 2024 validation is split into four quarters. For each quarter the models train on every earlier decision date whose 30-day outcome window had <b>closed before the quarter began</b>, then predict that quarter's three months. This is an <b>expanding window</b>, because each fold trains on more history than the last. Dropping the rows whose windows overlap is the <b>purge</b> (from López de Prado's purged cross-validation). Code checks every fold, and a test plants a violation to prove the check fires.</p>
+<h2 data-key="lock">Pre-registration: the lock</h2>
+<p>In science, <b>pre-registration</b> means writing down your hypothesis and method before collecting the data, so you cannot adjust them to fit the result. The <b>lock file</b> is this project's pre-registration. It records the configuration, every validation choice, the SHA-256 fingerprints of the frozen data and of every source file that can change a result, and its own fingerprint. The holdout command refuses to run without the lock, or if the lock, configuration or data have changed. Every holdout output carries the lock's fingerprint, and it lists any code changed after the lock.</p>
+<div class="box"><span class="bt">What a SHA-256 fingerprint is</span><p>A cryptographic hash turns any file into a 64-character code. Change a single byte of the file and the code changes completely. Storing a file's hash and checking it later proves the file is unchanged without storing the file twice. This project's lock hash is <code>{{lock6}}…</code>.</p></div>
+
+<h1 data-key="uncertainty">How sure are we? Uncertainty and the bootstrap</h1>
+<p class="lede">A result of "+5.6 points" means little until we know how much it might have come out differently by chance.</p>
+<h2>What counts as one observation</h2>
+<p>Each month, B holds 30 pools. It is tempting to treat that as 22 × 30 = 660 independent observations. It is not: the 30 pools in one month share the same market. When DeFi yields fall across the board, all 30 fall together. The unit that is roughly independent is the <b>month</b>, so we have <b>{{n_months}}</b> observations, not 660. This makes the uncertainty honestly larger.</p>
+<h2>Paired comparison</h2>
+<p>A and B face the same month and the same market. Subtracting A's yield from B's in each month cancels the shared market move and leaves only the difference between the methods. That gives 22 <b>paired differences</b>, and every comparison in this project is made this way. Their average is {{gBA}} points, with a standard deviation of {{gap_sd}} across months, which gives a standard error (standard deviation ÷ √22) of {{gap_se}}.</p>
+<h2>The bootstrap</h2>
+<p>The <b>bootstrap</b> estimates how much an average would vary if we could rerun history, using only the data we have:</p>
+<ol>
+  <li>Take the 22 monthly differences.</li>
+  <li>Draw 22 of them <b>at random, with replacement</b>: some months appear twice, some not at all. This imitates "another possible run of 22 months".</li>
+  <li>Compute the average of the resample.</li>
+  <li>Repeat 10,000 times (seeded, so it is reproducible).</li>
+  <li>The middle 95% of those 10,000 averages, from the 2.5th to the 97.5th percentile, is the <b>95% bootstrap interval</b>.</li>
+</ol>
+<figure>{{fig:bootstrap}}
+<figcaption><b>The bootstrap distribution of B's mean monthly advantage over A.</b> Each bar counts resamples of the 22 real monthly gaps. The dashed lines are the 2.5th and 97.5th percentiles: {{gBA_lo}} and {{gBA_hi}}, the same as the pipeline's reported interval. Zero (no difference) lies outside the interval. Recomputed for this document from <code>metrics.json</code> with the pipeline's own seed and method.</figcaption></figure>
+<p>If the whole interval lies above zero, we call the difference <b>reliable</b>. This is a fixed rule written before the result was seen: above zero, below zero, or "includes zero, no reliable difference".</p>
+<h2>The Wilcoxon signed-rank test</h2>
+<p>As a second check that does not assume any particular shape for the differences, we use the <b>Wilcoxon signed-rank test</b>. It ranks the 22 differences by size, ignoring sign, then asks whether the positive ones hold more of the large ranks than chance would allow if there were truly no difference. Its result is a <b>p-value</b>: the probability of seeing differences at least this lopsided if the two methods were really equal. Small p-values (conventionally below 0.05) are evidence against "no difference". A p-value is not the probability that the result is true, and it says nothing about how <em>large</em> the difference is. That is what the interval is for.</p>
+
+<h1 data-key="clustering">Finding shapes: clustering and motifs</h1>
+<p class="lede">An optional extra in the model: describing the <em>shape</em> of a pool's recent history, not just its averages.</p>
+<h2>The idea of a motif</h2>
+<p>Summary features (mean, standard deviation, slope) miss patterns such as "a spike that is decaying" or "steady, then a sudden TVL exodus". To capture shapes, each pool's last 30 days become a list of 60 numbers. Thirty describe the daily APY, each transformed as log(1 + APY/100). The other thirty are the daily changes in log TVL. Each half is <b>standardised within the window</b> (its mean subtracted and the result divided by its spread), so only the <em>shape</em> remains, not the level. Grouping thousands of such vectors into recurring types gives a <b>vocabulary of shapes</b>, or <b>motifs</b>.</p>
+<h2>k-means clustering</h2>
+<p><b>Clustering</b> groups similar items without labels. <b>k-means</b> looks for k centre points (here k = 64) such that the total squared distance from each vector to its nearest centre is as small as possible. The classic <b>Lloyd's algorithm</b> alternates two steps over the whole dataset, usually about 25 times: assign every vector to its nearest centre, then move each centre to the average of the vectors assigned to it.</p>
+<h2>e-means</h2>
+<p><b>e-means</b> (in Meta's faiss library, version 1.16) works on small random batches instead of full passes. It keeps an <em>exponential moving average</em> of each cluster's sum and count, and revives clusters that go empty. It sets its own batch size and step size from the size of the problem, so there is nothing to tune. We fit it with 3 passes over the data.</p>
+<h2>Motifs as features</h2>
+<p>For each pool and decision date, the nearest of the 64 centres gives two features: <b>motif_id</b> (which shape it is, as a category) and <b>motif_dist</b> (how far it is from that shape's centre). Whether to keep them is decided by an <b>ablation</b>: train the model with and without them on 2024, and keep them only if they help ({{ref:ablation}}).</p>
+
+<h1>Comparing lists and spreading risk</h1>
+<h2>Jaccard similarity</h2>
+<p>How different are A's and B's lists? The <b>Jaccard index</b> of two sets is the size of their overlap divided by the size of their union. Two identical 30-pool lists score 1; two lists sharing 20 pools score 20 ÷ 40 = 0.5. We compute it every month.</p>
+<h2>Diversification</h2>
+<p>Thirty pools in one protocol are really one bet: a single exploit could hit all of them. <b>Approach C</b> takes B's ranking but fills the list greedily, skipping a pool once its project already has 3 picks or its chain already has 10. This is the classic idea of <b>diversification</b>: give up a little expected yield to avoid concentrated risk.</p>

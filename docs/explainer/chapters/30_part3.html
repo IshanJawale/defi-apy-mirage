@@ -1,0 +1,176 @@
+<section class="part">
+  <div class="pk">Part III</div>
+  <div class="pt">The experiment: what we built, step by step</div>
+  <p class="pd">From a public API to one result scored exactly once: the data, the panel, every feature and outcome, the six approaches, how the model was chosen, the motifs, the lock, and the tests that guard each step.</p>
+  <p class="pmap">Fetch → freeze → build the panel → find motifs → fit the models → choose on 2024 → lock → score the holdout once → sensitivity runs → figures and dashboard</p>
+</section>
+
+<h1 data-key="data">The data</h1>
+<p class="lede">Every number in the project starts from one frozen download of DefiLlama's public yields data.</p>
+<h2>Fetching</h2>
+<p>On {{fetched}} the pipeline downloaded the pool list and then the full daily history of <b>every</b> listed pool, not only today's large ones. Small pools are disproportionately the ones that later collapsed, so ignoring them would hide exactly the risk we study. The fetcher is rate-limited (1.5 requests per second), retries with exponential back-off, resumes after an interruption, and logs failures. All of the first pass's failures succeeded on a retry pass.</p>
+<h2>Freezing</h2>
+<p>DefiLlama's data changes daily. To make the results reproducible, the raw files are compacted into two <b>frozen</b> Parquet files, plus a <code>MANIFEST.json</code> with row counts and SHA-256 fingerprints. Every later step reads only the frozen files.</p>
+<table class="compact">
+  <tr><th>Frozen dataset</th><th class="r">Value</th></tr>
+  <tr><td>Pools listed by <code>/pools</code></td><td class="r">{{pools_listed}}</td></tr>
+  <tr><td>Pools with usable daily history</td><td class="r">{{pools_hist}}</td></tr>
+  <tr><td>Daily rows (pool × day)</td><td class="r">{{daily_rows}}</td></tr>
+  <tr><td>First and last date</td><td class="r">{{first_date}} to {{last_date}}</td></tr>
+  <tr><td>Snapshot date</td><td class="r">{{snapshot}}</td></tr>
+  <tr><td>Listed pools whose history ended more than 7 days before the snapshot</td><td class="r">{{ended}}</td></tr>
+</table>
+<h2>Cleaning</h2>
+<ul>
+  <li><b>One point per day.</b> Timestamps are UTC. Some days have two points, and we keep the last point of each UTC date.</li>
+  <li><b>The 1,000% cap.</b> Some pools report daily APYs near 1,000,000%, usually from tiny TVL or a reporting glitch. Daily APY, base APY and reward APY are capped at 1,000% before anything else is computed, and every capped day is counted. {{capped_rows}} eligible pool-months contained a capped day. A sensitivity run removes the cap entirely ({{ref:sens}}).</li>
+  <li><b>Bad TVL.</b> Negative or missing TVL points are dropped. Missing base or reward APY stays missing: the tree model handles it, and the linear model fills it with the training median.</li>
+</ul>
+<h2>Contracts</h2>
+<p>Each data file has a <b>contract</b>: an exact list of columns, types, which columns may be empty, and which columns form a unique key. A validator rejects any file with a missing or extra column, a wrong type, an unexpected null or a duplicate key. Schema changes therefore become visible edits rather than silent drift, and team members could build against fixed layouts in parallel.</p>
+
+<h1 data-key="panel">The panel: one row per pool per month</h1>
+<p class="lede">The panel is the table the models learn from. Each row is one eligible pool on one decision date, with features from before the date and outcomes from after it.</p>
+<h2>Decision dates and timing</h2>
+<p>A <b>decision date</b> t is 00:00 UTC on the 1st of a month. It runs from the first month with at least 100 eligible pools ({{first_dec}}, with {{first_n}} eligible pools) to 1 October 2026: <b>{{dates}} dates</b> in total. Features use only daily points dated <b>before</b> t. The 30 holding days are the points dated t through t + 29, because DefiLlama stamps each day's point near the end of the day. A test checks this ordering for every row: the latest feature date is before t, and t is no later than the first outcome date.</p>
+<figure>{{fig:timeline}}
+<figcaption><b>How time is split.</b> Models are trained on earlier months, all choices are made on the 2024 validation months, and the holdout from January 2025 to October 2026 is scored once with those choices locked.</figcaption></figure>
+<h2>Eligibility</h2>
+<p>A pool is <b>eligible</b> at t if all three hold: its last TVL point before t is at least <b>$1 million</b>; that point is at most <b>7 days old</b> (a pool that silently stopped reporting is not an opportunity); and its first point is at least <b>30 days</b> before t (enough history to describe). Eligibility is judged from history at t, never from today's pool list.</p>
+<figure>{{fig:eligible}}
+<figcaption><b>Eligible pools at each decision date.</b> {{first_n}} in April 2022, rising to {{last_n}} by October 2026; {{panel_rows}} eligible pool-months in all. Computed from <code>panel.parquet</code>.</figcaption></figure>
+
+<h2 data-key="features">The features</h2>
+<p>Every feature is computed only from daily points dated before t, and only names on an allow-list may enter a model.</p>
+<table class="compact">
+  <tr><th style="width:26%">Feature</th><th>Meaning</th><th style="width:30%">Why it might help</th></tr>
+  <tr><td><code>apy_now</code>, <code>apy_base_now</code>, <code>apy_reward_now</code></td><td>Headline, base and reward APY at the last point before t.</td><td>The starting point; the split matters.</td></tr>
+  <tr><td><code>reward_share</code></td><td>Reward APY ÷ headline APY (0 if APY is 0), clipped to 0–1.</td><td>Promotional yield fades ({{ref:yieldsrc}}).</td></tr>
+  <tr><td><code>apy_mean_7</code>, <code>apy_mean_30</code></td><td>Average APY over the last 7 and 30 days.</td><td>A steadier estimate of the lasting level than one day.</td></tr>
+  <tr><td><code>apy_sd_7</code>, <code>apy_sd_30</code></td><td>Standard deviation of APY over 7 and 30 days.</td><td>Volatile rates are more likely spikes.</td></tr>
+  <tr><td><code>apy_slope_30</code></td><td>Least-squares slope of APY per day over 30 days.</td><td>Is the rate rising or decaying?</td></tr>
+  <tr><td><code>age_days</code></td><td>Days since the pool's first point.</td><td>New pools are riskier and more promotional.</td></tr>
+  <tr><td><code>tvl_now</code>, <code>log_tvl</code></td><td>TVL at the last point, and its logarithm.</td><td>Size, trust and capacity.</td></tr>
+  <tr><td><code>tvl_chg_7</code>, <code>tvl_chg_30</code></td><td>Log change in TVL over 7 and 30 days.</td><td>Inflows dilute rewards; outflows warn of trouble.</td></tr>
+  <tr><td><code>stablecoin</code>, <code>exposure</code></td><td>Is it a stablecoin pool? Single- or multi-token exposure?</td><td>Different risk classes.</td></tr>
+  <tr><td><code>chain</code>, <code>project</code></td><td>Which blockchain and protocol (categories).</td><td>Protocols and chains differ in risk and yield.</td></tr>
+  <tr><td><code>project_pools_live</code></td><td>How many of the project's pools were live at t (counted at t, not today).</td><td>Established protocols run many pools.</td></tr>
+  <tr><td><code>rank_apy</code>, <code>rank_apy_base</code>, <code>rank_tvl</code></td><td>Percentile among that date's eligible pools.</td><td>Relative to the market of the day ({{ref:score}}).</td></tr>
+  <tr><td><code>motif_id</code>, <code>motif_dist</code></td><td>Nearest 30-day shape and the distance to it.</td><td>Shapes such as "spike then decay". Tested and dropped ({{ref:ablation}}).</td></tr>
+</table>
+
+<h2 data-key="outcomes">The outcomes</h2>
+<p>Outcomes are computed by code from the published daily history, never invented or labelled by hand.</p>
+<div class="formula"><b>y_yield</b>     mean daily APY over the 30 holding days
+             <span class="c">gaps of ≤ 3 days carry the last value forward; days after the pool's history ends count as 0;</span>
+             <span class="c">longer internal gaps count as 0 and are logged</span>
+<b>y_collapse</b>  TRUE if TVL fell below 50% of its level at t on any day of the window,
+             or the history ended inside the window (last point > 7 days before the snapshot)
+<b>y_good</b>      y_yield ≥ the median y_yield of all eligible pools on that date, AND not y_collapse</div>
+<p>A sensitivity version of collapse, <code>y_collapse_end</code>, counts only a TVL below half <em>at the end</em> of the window, so it ignores falls that recovered. Why these choices? A dead pool must not be credited with its pre-death average, so its dead days pay 0. Half of TVL is a large, unambiguous fall. "Good" means beating the typical pool of the same month without blowing up.</p>
+<div class="box example"><span class="bt">Worked examples (the cases the tests check)</span>
+<ul>
+<li>A pool paying 20% that <b>dies after 9 days</b>: its last 21 days count as 0, so y_yield = 9 × 20% ÷ 30 = 6%, and y_collapse = true.</li>
+<li>A pool with a <b>2-day gap</b>: the missing days take the last value, and the yield is unaffected.</li>
+<li>A pool with a <b>5-day gap</b>: those days count as 0 and are logged.</li>
+<li>TVL falls to <b>40%</b> of its level at t and then recovers: collapse = true (the main definition), but collapse_end = false.</li>
+</ul></div>
+<p>Across all eligible pool-months the median pool paid {{med_yield}} (median advertised {{med_apy}}). The 99th percentile of advertised APY was {{p99_apy}}. {{base_collapse}} of pool-months collapsed, and {{base_good}} were "good". These are the base rates the approaches are compared against.</p>
+
+<h1 data-key="approaches">Six ways to pick 30</h1>
+<p class="lede">Each approach produces a ranked list for list sizes 10, 30 and 50 on every decision date, from eligible pools only. Ties are broken by pool id, so results are deterministic.</p>
+<table>
+  <tr><th style="width:12%">Name</th><th style="width:34%">Rule</th><th>Why it is here</th></tr>
+  <tr><td><span class="sw" style="background:#174d56"></span><b>A</b></td><td>The 30 highest headline APYs.</td><td>The naive rule, and the required baseline: what yield websites show.</td></tr>
+  <tr><td><span class="sw" style="background:#8c8e88"></span><b>R1</b></td><td>The 30 largest pools by TVL.</td><td>"Go with the most established": a safety-first rule.</td></tr>
+  <tr><td><span class="sw" style="background:#b58a10"></span><b>R2</b></td><td>The 30 highest <em>base</em> APYs among pools with TVL ≥ $10M.</td><td>The strongest one-line rule: ignore promotions and stick to big pools. The model must beat this to show it adds more than "ignore the reward part".</td></tr>
+  <tr><td><span class="sw" style="background:#cc6a93"></span><b>B</b></td><td>The 30 highest scores ŷ − λ·p̂ from the two LightGBM models.</td><td>The model under test.</td></tr>
+  <tr><td><span class="sw" style="background:#e09ab6"></span><b>C</b></td><td>B's scores, filled greedily with at most 3 pools per project and 10 per chain.</td><td>Thirty pools in one protocol are one bet: diversification.</td></tr>
+  <tr><td><span class="sw" style="background:#7e3a60"></span><b>B lin</b></td><td>The same score from ridge and logistic regression.</td><td>The check: does the non-linear model buy anything?</td></tr>
+</table>
+
+<h1 data-key="selection">Choosing the model on 2024</h1>
+<p class="lede">Every choice was made on the 12 months of 2024, in four purged quarterly folds, before the holdout existed for us.</p>
+<h2>The folds</h2>
+<table class="compact">
+  <tr><th>Fold</th><th>Trained on decision dates whose window closed before</th><th>Then predicted</th></tr>
+  <tr><td>1</td><td>1 Jan 2024</td><td>Jan, Feb, Mar 2024</td></tr>
+  <tr><td>2</td><td>1 Apr 2024</td><td>Apr, May, Jun 2024</td></tr>
+  <tr><td>3</td><td>1 Jul 2024</td><td>Jul, Aug, Sep 2024</td></tr>
+  <tr><td>4</td><td>1 Oct 2024</td><td>Oct, Nov, Dec 2024</td></tr>
+</table>
+<h2>Hyperparameters</h2>
+<p>All four combinations of num_leaves {15, 31} and min_data_in_leaf {50, 200} were tried. The yield model's setting was chosen by within-date Spearman ρ, and the collapse model's by log loss:</p>
+<table class="compact">
+  <tr><th>Model (no motifs)</th><th class="r">Leaves</th><th class="r">Min. rows per leaf</th><th class="r">Validation score</th></tr>
+  <tr><td>Yield regressor (Huber)</td><td class="r">{{reg_leaves}}</td><td class="r">{{reg_min}}</td><td class="r">Spearman ρ {{rho}}</td></tr>
+  <tr><td>Collapse classifier</td><td class="r">{{clf_leaves}}</td><td class="r">{{clf_min}}</td><td class="r">log loss {{logloss}}</td></tr>
+  <tr><td>Linear yield model (ridge)</td><td class="r">–</td><td class="r">–</td><td class="r">Spearman ρ {{rho_lin}}</td></tr>
+</table>
+<p>A Spearman ρ near 0.95 sounds remarkable. It is high because it ranks <em>all</em> eligible pools, and most of them sit at a few percent and are easy to place. Ordering the extreme top, where the decision is made, is much harder, which is why the top-30 measures decide everything else.</p>
+
+<h2 data-key="lambda">Choosing λ</h2>
+<p>With the yield and collapse models fixed, λ was chosen from {0, 5, 10, 20, 40} by validation Precision@30:</p>
+<figure>{{fig:lambda}}
+<figcaption><b>The yield–risk dial on 2024.</b> Raising λ trades a little yield for fewer collapses; good picks (Precision@30 × 360) rise. The mustard band marks the chosen λ = {{lam}}. From <code>reports/selection.json</code>.</figcaption></figure>
+<p>λ = {{lam}}, the top of the grid, won: {{val_B_good}} good picks out of 360 (Precision@30 {{val_B_prec}}), with {{val_B_y}} mean yield and {{val_B_coll}} collapse share. λ = 0 gave {{val_B_lam0_good}} good picks, {{val_B_lam0}} and {{val_B_lam0_coll}}.</p>
+<div class="box warn"><span class="bt">An honest wrinkle: the edge of the grid</span><p>Because λ = 40 sat at the edge of the grid, the team tried widening it to 80, 160 and up to 1,280. Precision@30 kept rising and never peaked, while realised yield fell: λ = 1,280 gave 329 good picks out of 360 but only 89.7% yield. The reason is that "good" only asks for the month's median yield, which is low, so a pool paying 10% counts the same as one paying 140%. Chasing that criterion ends in a low-yield, safety-only list. The team therefore kept the brief's grid. A second criterion confirmed the choice: the highest validation yield whose collapse share is no worse than A's also selects λ = {{lam}}. Both are recorded in <code>DECISIONS.md</code>.</p></div>
+
+<h2 data-key="ablation">The motif ablation</h2>
+<p>The rule, fixed before looking, was to keep the shape features only if the model with them makes more good picks on 2024. With motifs: {{val_Bm_good}} good picks out of 360 ({{val_Bm_y}} yield). Without: {{val_B_good}} ({{val_B_y}}). <b>The motifs were dropped.</b> A margin of a few picks in 360 is close to the noise floor. Rerunning on a different computer moved results by about one pick, so this is not a strong preference either way.</p>
+<h2>The linear check and the rules on 2024</h2>
+<p>The linear variant chose λ = {{lam_lin}}. On the same validation months the reference rules scored:</p>
+<table class="compact">
+  <tr><th>2024 validation, top 30</th><th class="r">Advertised</th><th class="r">Paid</th><th class="r">Collapsed</th><th class="r">Precision@30</th></tr>
+  <tr><td>A · top headline APY</td><td class="r">{{val_A_head}}</td><td class="r">{{val_A_y}}</td><td class="r">{{val_A_coll}}</td><td class="r">{{val_A_prec}}</td></tr>
+  <tr><td>R2 · top base APY, TVL ≥ $10M</td><td class="r">{{val_R2_head}}</td><td class="r">{{val_R2_y}}</td><td class="r">{{val_R2_coll}}</td><td class="r">{{val_R2_prec}}</td></tr>
+  <tr><td>R1 · largest TVL</td><td class="r">{{val_R1_head}}</td><td class="r">{{val_R1_y}}</td><td class="r">{{val_R1_coll}}</td><td class="r">{{val_R1_prec}}</td></tr>
+  <tr class="hl"><td>B · model (chosen settings)</td><td class="r">–</td><td class="r">{{val_B_y}}</td><td class="r">{{val_B_coll}}</td><td class="r">{{val_B_prec}}</td></tr>
+</table>
+<p>On 2024, B beat A by {{val_gap}} points with a lower collapse share. That was the evidence available when the choices were locked. Whether it holds on new data is what the holdout tests.</p>
+
+<h1 data-key="motifs">The motifs in practice</h1>
+<p>Two codebooks of 64 shapes were fitted, each only on windows ending before its cutoff. The validation codebook used {{cb_val_rows}} windows ending before 2024; the holdout codebook used {{cb_ho_rows}} windows ending before 2025, sampling every 5th pool-day. Their cluster numbers are never mixed. A test scrambles all data from 1 January 2025 and proves the holdout codebook's training windows do not change. It also proves that changing data just before the cutoff <em>does</em> change them, so the test can fail.</p>
+<figure>{{fig:motif_shapes}}
+<figcaption><b>Four of the 64 learned shapes:</b> the two least and the two most often followed by a collapse, among training rows. Pink: the APY half of the shape; grey: daily TVL changes. Both are standardised, so the shape shows but the scale does not. From <code>motif_centroids_ho.npy</code> and <code>motif_profile_ho.csv</code>.</figcaption></figure>
+<figure class="half">{{fig:motif_scatter}}
+<figcaption><b>Every shape by what followed it</b> (training rows only). Collapse rates range from {{motif_lo}} to {{motif_hi}}; bubble area is the number of pool-months.</figcaption></figure>
+<div>
+<h3>Speed check: e-means against Lloyd</h3>
+<table class="compact">
+  <tr><th>On {{bench_rows}} real windows</th><th class="r">Time</th><th class="r">Held-out MSE</th></tr>
+  <tr><td>e-means, {{em_epochs}} passes</td><td class="r">{{em_s}} s</td><td class="r">{{em_mse}}</td></tr>
+  <tr><td>Lloyd k-means, 25 rounds</td><td class="r">{{ll_s}} s</td><td class="r">{{ll_mse}}</td></tr>
+</table>
+<p>e-means was about twice as fast with practically the same error. At this size the saving is under a second, so the case for motifs had to rest on whether they improve the picks. They did not.</p>
+</div>
+
+<h1 data-key="holdout">The lock and the one-time holdout</h1>
+<p>Once the 2024 choices were made (LightGBM without motifs, the hyperparameters above, λ = {{lam}}; linear λ = {{lam_lin}}), the lock was written. The holdout then ran <b>once</b>:</p>
+<ol>
+  <li>Retrain both models on every decision date whose 30-day window closed before 1 January 2025. The purge is checked in code.</li>
+  <li>Predict yield and collapse probability for every eligible pool in each of the 22 holdout months ({{ho_rows}} pool-months).</li>
+  <li>Build every approach's list at K = 10, 30 and 50, and score them by what the pools actually paid.</li>
+  <li>Compute the paired gaps, bootstrap intervals (10,000 resamples, seed 11), Wilcoxon tests, by-year splits, Jaccard overlaps, compositions and swaps.</li>
+  <li>Run the two sensitivity variants under the same lock, with the same choices.</li>
+</ol>
+<p>Scored at {{scored_at}}. Lock SHA-256 <code>{{lock6}}…</code>. No source file changed after the lock.</p>
+
+<h1 data-key="tests">Tests and guards</h1>
+<p class="lede">The pipeline runs 25 automated tests before it computes anything. Each guard is tested against a planted violation, so we know it can fail.</p>
+<table class="compact">
+  <tr><th style="width:30%">Guarantee</th><th>How it is tested</th></tr>
+  <tr><td>No look-ahead in features</td><td>For 50 random (pool, date) pairs, overwrite every point on or after t with random values or delete it; every feature must be bit-identical.</td></tr>
+  <tr><td>Window ordering</td><td>For every row: the latest feature date is before t, and t is no later than the first outcome date.</td></tr>
+  <tr><td>Outcome definitions</td><td>Hand-built pools: dies on day 10, 2-day gap, 5-day gap, TVL to 40% then recovers, last point on the snapshot date.</td></tr>
+  <tr><td>Only allowed inputs</td><td>Any model input outside the feature allow-list is refused; snapshot fields never reach a feature.</td></tr>
+  <tr><td>Purged folds</td><td>Every fold actually trained is recorded and checked; no 2025–26 date reaches training or validation.</td></tr>
+  <tr><td>Motif codebook isolation</td><td>Scrambling post-2024 data leaves the holdout codebook's training windows unchanged; changing earlier data changes them.</td></tr>
+  <tr><td>Rules are valid</td><td>Ranks are 1…K with no duplicate pool, and every chosen pool is eligible on its date.</td></tr>
+  <tr><td>File contracts</td><td>Each file matches its contract: no missing or extra column, wrong type, unexpected null or duplicate key.</td></tr>
+  <tr><td>One-time holdout</td><td>The holdout refuses to run without the lock, or with a lock whose fingerprint does not match.</td></tr>
+</table>
+<p>The dashboard has its own 54 unit tests of its data handling, number formatting, the verdict rule and the 3D coordinate mapping (Part VI).</p>
+
+<h1 data-key="repro">Reproducibility</h1>
+<p>Running the pipeline twice on the same machine gives byte-identical outputs, apart from timestamps. Row orders are fixed, category codes are ordered deterministically, and LightGBM runs single-threaded in deterministic mode. On a different computer (Linux, on the Plaksha HPC) floating-point results differ in the last digits. That moved validation Precision@30 by one pick in 360 and changed no decision: the same feature set, the same λ and the same hyperparameters. The whole pipeline reruns from the frozen files, with no network and no keys, in about two minutes: <code>python run_all.py --check</code>.</p>

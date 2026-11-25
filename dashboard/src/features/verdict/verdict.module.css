@@ -1,0 +1,64 @@
+/* The opening: the result itself, set as display type inside crop marks. */
+.hero {
+  --mark: var(--ink); --len: 14px;
+  display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--sp-6) var(--sp-7); align-items: end;
+  padding: var(--sp-8) var(--sp-6) var(--sp-6);
+  background:
+    linear-gradient(var(--mark), var(--mark)) top left / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) top left / 1px var(--len) no-repeat,
+    linear-gradient(var(--mark), var(--mark)) top right / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) top right / 1px var(--len) no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom left / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 1px var(--len) no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom right / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 1px var(--len) no-repeat;
+}
+.display {
+  font-size: var(--fs-display); font-weight: var(--fw-medium); line-height: var(--lh-display); letter-spacing: var(--track-display);
+  font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 0.04em; min-width: 0;
+}
+.line { display: flex; align-items: center; gap: 0.18em; white-space: nowrap; animation: boot var(--dur-3) steps(5, end) both; }
+.line + .line { animation-delay: 120ms; }
+@keyframes boot { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+/* the approach's identity chip, the same one the tables use, scaled to the cap height */
+.chip {
+  flex: none; display: inline-grid; place-items: center; line-height: 1;
+  font-family: var(--font-pixel); font-size: 0.62em; width: 1.05em; height: 1.05em; transform: translateY(0.04em);
+}
+.chipB { background: var(--dots), var(--pink); color: var(--graphite); }
+.chipA { background: var(--ink); color: var(--bg); }
+.aside { border-left: var(--hair) solid var(--ink); padding-left: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
+.label { font-family: var(--font-mono); font-size: var(--fs-eyebrow); color: var(--ink-2); text-transform: capitalize; }
+.claim { font-size: var(--fs-statement); line-height: var(--lh-snug); letter-spacing: var(--track-tight); max-width: 34ch; }
+.claim strong { font-weight: var(--fw-medium); background: var(--pink); color: var(--graphite); padding: 0 0.15em; font-variant-numeric: tabular-nums; }
+.verdictLine { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); color: var(--ink-2); font-size: var(--fs-small); max-width: 52ch; }
+
+/* the readout above the main chart: a terminal status line */
+.readout {
+  display: flex; gap: var(--sp-2) var(--sp-5); flex-wrap: wrap; align-items: baseline; padding: var(--sp-2) var(--sp-3); min-height: 44px;
+  background: var(--graphite); color: #f4f4f2; font-family: var(--font-mono); font-size: var(--fs-caption);
+}
+[data-theme="dark"] .readout { background: #000; }
+.readoutWhen { min-width: 16ch; color: var(--pink); }
+.readoutItem { display: inline-flex; gap: var(--sp-2); align-items: baseline; font-variant-numeric: tabular-nums; color: #b9b9b4; }
+.readoutItem b { color: #f4f4f2; font-weight: var(--fw-regular); font-size: var(--fs-body); }
+.chartControls { display: flex; justify-content: space-between; gap: var(--sp-3) var(--sp-5); align-items: center; flex-wrap: wrap; margin-bottom: var(--sp-3); }
+.hint { font-family: var(--font-mono); font-size: var(--fs-eyebrow); color: var(--ink-3); }
+
+.unit { font-size: 0.45em; font-weight: var(--fw-regular); font-family: var(--font-mono); letter-spacing: 0; margin-right: 0.4em; }
+.ci { display: block; margin-top: var(--sp-3); max-width: 100%; }
+.chains { color: var(--ink-2); }
+
+/* the way into the Explorer: a pink console you can press */
+.explore {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center; padding: var(--sp-5);
+  background: var(--dots), var(--sage); color: var(--graphite); border: var(--hair) solid var(--graphite);
+  --ink: var(--graphite); --ink-2: #2f3a3a; --brand: var(--graphite); --on-brand: #f4f4f2;
+  transition: background-color var(--dur-1) steps(2, end);
+}
+.explore:hover { background: var(--dots), var(--pink); }
+.exploreTitle { font-size: var(--fs-h2); font-weight: var(--fw-medium); letter-spacing: -0.025em; line-height: 1; text-transform: capitalize; }
+.exploreText { color: var(--ink-2); margin-top: var(--sp-2); max-width: 70ch; }
+
+@media (max-width: 1023px) { .hero { grid-template-columns: minmax(0, 1fr); padding: var(--sp-7) var(--sp-4) var(--sp-5); } .claim { max-width: none; } }
+@media (max-width: 559px) { .explore { grid-template-columns: 1fr; } .display { font-size: 11.5vw; } }

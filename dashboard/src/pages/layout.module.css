@@ -1,0 +1,28 @@
+/* Page-level composition shared by every section: the column, the vertical rhythm, and the grids. */
+.page { max-width: var(--max); margin: 0 auto; padding: var(--sp-5) var(--gutter) var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-6); }
+.wide { max-width: var(--max-wide); }
+.tight { gap: var(--sp-5); }
+
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6) var(--col-gap); align-items: stretch; }
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--sp-6) var(--col-gap); align-items: start; }
+.main7 { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--sp-6) var(--col-gap); align-items: start; }
+.prose { color: var(--ink-2); font-size: var(--fs-body); max-width: var(--measure); }
+.prose p + p { margin-top: var(--sp-3); }
+.prose b { color: var(--ink); font-weight: var(--fw-strong); }
+.stack { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; }
+.row { display: flex; gap: var(--sp-4) var(--sp-6); align-items: center; flex-wrap: wrap; }
+.linkOut { display: inline-flex; gap: var(--sp-2); align-items: center; font-weight: var(--fw-strong); color: var(--ink); }
+
+/* a sticky control console under the masthead */
+.controlBar {
+  position: sticky; top: var(--mast-h); z-index: var(--z-sticky); background: var(--dots), var(--sage); color: var(--graphite);
+  --ink: var(--graphite); --ink-2: #2f3a3a; --ink-3: #3f4a4a; --rule: rgba(30, 30, 30, 0.4); --bg: var(--chrome); --chip: var(--chrome);
+  --brand: var(--graphite); --on-brand: #f4f4f2;
+  border: var(--hair) solid var(--graphite); padding: var(--sp-2) var(--sp-3);
+  display: flex; gap: var(--sp-2) var(--sp-5); align-items: center; flex-wrap: wrap;
+}
+
+@media (max-width: 1023px) {
+  .split, .main7, .cols2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) { .page { padding-top: var(--sp-4); gap: var(--sp-5); } .controlBar { position: static; } }

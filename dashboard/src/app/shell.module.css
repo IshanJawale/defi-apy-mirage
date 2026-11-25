@@ -1,0 +1,49 @@
+.mast { position: sticky; top: 0; z-index: var(--z-mast); background: var(--mast-bg); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.mastIn { max-width: var(--max-wide); margin: 0 auto; padding: 0 var(--gutter); height: var(--mast-h); display: flex; align-items: center; gap: var(--sp-4); }
+
+/* every control in the masthead is a flush chip, as on the reference */
+.word { display: inline-flex; align-items: stretch; height: var(--chip-h); text-decoration: none; white-space: nowrap; }
+.logo { width: var(--chip-h); display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 7px; background: var(--graphite); }
+.logo span { background: #f4f4f2; }
+.logo span:nth-child(4) { background: var(--pink); }
+.wordMark { display: inline-flex; align-items: center; padding: 0 var(--sp-3); background: var(--chip); font-weight: var(--fw-medium); font-size: var(--fs-small); color: var(--ink); }
+.wordSub { display: inline-flex; align-items: center; padding: 0 var(--sp-2); font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); border: var(--hair) solid var(--chip); }
+.word:hover .wordMark { background: var(--signal); color: var(--on-signal); }
+
+.nav { display: flex; gap: 2px; margin-left: auto; }
+.navLink {
+  display: inline-flex; align-items: center; height: var(--chip-h); padding: 0 var(--sp-3); text-decoration: none; color: var(--ink);
+  background: var(--chip); font-size: var(--fs-small); font-weight: var(--fw-medium);
+  transition: background-color var(--dur-1) steps(2, end), color var(--dur-1) steps(2, end);
+}
+.navLink:hover { background: var(--signal); color: var(--on-signal); }
+.navLink.active { background: var(--brand); color: var(--on-brand); }
+.context { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); }
+.stampBtn { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-mono); font-size: 11px; }
+.led { width: 7px; height: 7px; background: var(--up-fill); box-shadow: 0 0 0 1px var(--ink); animation: pulse 2.4s steps(2, end) infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.menuBtn { display: none; }
+.synth { background: var(--dots), var(--pink); color: var(--graphite); font-family: var(--font-mono); font-size: var(--fs-caption); border-bottom: var(--hair) solid var(--graphite); }
+.synthIn { max-width: var(--max-wide); margin: 0 auto; padding: var(--sp-1) var(--gutter); }
+.main { min-height: calc(100vh - var(--mast-h)); }
+.sheetNav { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--sp-5); }
+.sheetNav .navLink { height: auto; padding: var(--sp-3) var(--sp-4); font-size: var(--fs-h3); }
+.sheetGroup { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); margin-top: var(--sp-5); }
+
+/* footer: a graphite band holding a small system window */
+.foot { background: var(--dots-light), var(--graphite); color: #f4f4f2; margin-top: var(--sp-8); border-top: var(--hair) solid var(--graphite); }
+.footIn { max-width: var(--max-wide); margin: 0 auto; padding: var(--sp-7) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-6); align-items: end; }
+.footBig { font-size: var(--fs-h1); font-weight: var(--fw-medium); letter-spacing: var(--track-display); line-height: var(--lh-display); }
+.sys { width: min(420px, 100%); background: var(--chrome); color: var(--graphite); border: var(--hair) solid #000; box-shadow: 4px 4px 0 #000; }
+.sysBar { background: #000; color: #f4f4f2; font-family: var(--font-pixel); font-size: var(--fs-pixel); line-height: var(--bar-h); padding: 0 var(--sp-3); }
+.sysBody { padding: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-eyebrow); line-height: 1.6; display: flex; flex-direction: column; gap: 2px; }
+.sys:hover .sysBar { background: var(--pink); color: var(--graphite); }
+
+@media (max-width: 1299px) { .wordSub { display: none; } }
+@media (max-width: 1239px) { .navLink { padding: 0 var(--sp-2); } }
+@media (max-width: 1279px) { .nav, .context { display: none; } .menuBtn { display: inline-flex; margin-left: auto; } }
+@media (max-width: 767px) { .footIn { grid-template-columns: 1fr; } }
+@media (pointer: coarse) { .sheetNav .navLink { min-height: var(--target); } }
+
+.bigA { font-size: 1.15em; font-weight: var(--fw-strong); }
+

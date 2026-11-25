@@ -1,0 +1,127 @@
+<section class="part">
+  <div class="pk">Part IV</div>
+  <div class="pt">The findings</div>
+  <p class="pd">Every result from the one-time holdout of {{n_months}} months, January 2025 to October 2026: what each shows, how sure we can be, and what it does not show. All figures are for lists of 30 unless stated.</p>
+  <p class="pmap">The headline → every approach → promised against paid → risk → how B's list differs → list size → uncertainty in full → sensitivity runs → the λ dial</p>
+</section>
+
+<h1 data-key="headline">The headline result</h1>
+<div class="figs">
+  <div><div class="l">B, the model</div><div class="v">{{B_y}}</div><div class="f">mean realised APY of its 30 picks</div></div>
+  <div><div class="l">A, top headline APY</div><div class="v">{{A_y}}</div><div class="f">the naive rule</div></div>
+  <div><div class="l">B − A, mean monthly gap</div><div class="v up">{{gBA}} pts</div><div class="f">95% interval {{gBA_lo}} to {{gBA_hi}}</div></div>
+</div>
+<div class="box result"><span class="bt">Finding 1</span><p><b>The model beat the naive rule, reliably but modestly.</b> Over {{n_months}} months B's picks paid {{gBA}} APY points a month more than A's. The 95% bootstrap interval, {{gBA_lo}} to {{gBA_hi}}, lies entirely above zero, which is the pre-set rule for "B beat A". B was ahead in {{gBA_won}} months (Wilcoxon signed-rank p = {{gBA_p}}).</p></div>
+<figure>{{fig:monthly}}
+<figcaption><b>Top: realised APY of each list, month by month. Bottom: B's monthly advantage over A</b>, with the mean (dashed) and its 95% interval (band). The gap is positive in most months and never deeply negative. From <code>reports/tables/monthly.csv</code> and <code>reports/metrics.json</code>.</figcaption></figure>
+<h2>How the gain is spread over time</h2>
+<ul>
+  <li><b>It held in both years:</b> {{gBA_2025}} points a month in 2025 and {{gBA_2026}} in 2026. The gain is not one lucky stretch.</li>
+  <li><b>Losses were small:</b> B trailed A in {{months_neg}} months, the worst by {{worst_gap}} points ({{worst_month}}).</li>
+  <li><b>Gains were sometimes large:</b> the best month was {{best_month}}, at {{best_gap}} points.</li>
+  <li><b>B and A move together.</b> Both lists sit in the same high-APY corner of the market and share most of their pools ({{ref:differ}}), so their yields rise and fall together and the gap is small relative to the swings.</li>
+</ul>
+<h2>Consistent with the 2024 evidence</h2>
+<p>On the 2024 validation months, where every choice was made, B led A by {{val_gap}} points ({{val_B_y}} against {{val_A_y}}). On new data the lead was {{gBA}}. The holdout confirms the validation estimate rather than contradicting it, which is the main sign the model did not overfit to 2024.</p>
+<div class="box"><span class="bt">How big is +{{gBA}} points?</span><p>APY figures are yearly rates. Over one 30-day hold, 5.6 points of APY is worth about 5.6 ÷ 12 ≈ 0.46% of the money deposited, or roughly 4,600 dollars a month on a million-dollar treasury, if it could be deployed at this scale (it mostly cannot: {{ref:sens}}). It is a real edge, but small next to the monthly swings of the market itself.</p></div>
+
+<h1>Every approach compared</h1>
+<figure>{{fig:summary}}
+<figcaption><b>Mean realised APY and collapse share of every approach's top 30</b>, averaged over the holdout. From <code>reports/metrics.json</code>.</figcaption></figure>
+<table>
+  <tr><th>Approach, top 30</th><th class="r">Advertised</th><th class="r">Paid</th><th class="r">Spread (sd)</th><th class="r">Precision@30</th><th class="r">Collapsed</th><th class="r">Collapsed at day 30</th></tr>
+  <tr class="hl"><td><span class="sw" style="background:#7e3a60"></span>B lin · linear model</td><td class="r">{{Blin_head}}</td><td class="r"><b>{{Blin_y}}</b></td><td class="r">{{Blin_sd}}</td><td class="r">{{Blin_prec}}</td><td class="r">{{Blin_coll}}</td><td class="r">{{Blin_coll_end}}</td></tr>
+  <tr class="hl"><td><span class="sw" style="background:#cc6a93"></span>B · model (LightGBM)</td><td class="r">{{B_head}}</td><td class="r"><b>{{B_y}}</b></td><td class="r">{{B_sd}}</td><td class="r">{{B_prec}}</td><td class="r">{{B_coll}}</td><td class="r">{{B_coll_end}}</td></tr>
+  <tr><td><span class="sw" style="background:#174d56"></span>A · top headline APY</td><td class="r">{{A_head}}</td><td class="r"><b>{{A_y}}</b></td><td class="r">{{A_sd}}</td><td class="r">{{A_prec}}</td><td class="r">{{A_coll}}</td><td class="r">{{A_coll_end}}</td></tr>
+  <tr><td><span class="sw" style="background:#e09ab6"></span>C · model, diversified</td><td class="r">{{C_head}}</td><td class="r"><b>{{C_y}}</b></td><td class="r">{{C_sd}}</td><td class="r">{{C_prec}}</td><td class="r">{{C_coll}}</td><td class="r">{{C_coll_end}}</td></tr>
+  <tr><td><span class="sw" style="background:#b58a10"></span>R2 · top base APY, TVL ≥ $10M</td><td class="r">{{R2_head}}</td><td class="r"><b>{{R2_y}}</b></td><td class="r">{{R2_sd}}</td><td class="r">{{R2_prec}}</td><td class="r">{{R2_coll}}</td><td class="r">{{R2_coll_end}}</td></tr>
+  <tr><td><span class="sw" style="background:#8c8e88"></span>R1 · largest TVL</td><td class="r">{{R1_head}}</td><td class="r"><b>{{R1_y}}</b></td><td class="r">{{R1_sd}}</td><td class="r">{{R1_prec}}</td><td class="r">{{R1_coll}}</td><td class="r">{{R1_coll_end}}</td></tr>
+</table>
+<h2 data-key="linear">The simpler model did slightly better</h2>
+<div class="box result"><span class="bt">Finding 2</span><p><b>LightGBM was not needed.</b> Ridge and logistic regression on the same features paid {{Blin_y}} against A's {{A_y}}: {{gBlinA}} points a month (interval {{gBlinA_lo}} to {{gBlinA_hi}}), ahead in {{gBlinA_won}} months. That is a little <em>more</em> than LightGBM's {{gBA}}. Their intervals overlap heavily, so the honest summary is that the two are equally good. The non-linear model buys nothing measurable here.</p></div>
+<p>This is a common and useful lesson. The predictive value is in the <em>features</em>: recent averages, volatility, trend, size, the base/reward split, ranks against the market. A weighted sum of those captures most of what can be learned. The linear model also chose λ = {{lam_lin}}: on validation, adding a collapse penalty did not improve it.</p>
+<h2>R2: the safe rule pays far less</h2>
+<p>The theory suggested R2 (top base APY among pools over $10M) might be hard to beat. If B beat A but not R2, the honest conclusion would have been "ignoring promotions does all the work". In <b>yield</b>, B beat R2 overwhelmingly: {{gBR2}} points a month (interval {{gBR2_lo}} to {{gBR2_hi}}), ahead in {{gBR2_won}} months. But R2 is a different kind of strategy. It held larger pools (median TVL {{comp_R2_tvl}} against {{comp_B_tvl}} for B), paid {{R2_y}}, collapsed only {{R2_coll}} of the time, and had the highest Precision@30 ({{R2_prec}}). B paid much more by taking much more risk. That is the risk premium of Part I, not a free lunch. Which is "better" depends on the treasury's appetite for risk and its size.</p>
+<h2>C: diversification costs yield and buys safety</h2>
+<p>Capping B's list at 3 pools per project and 10 per chain lowered yield to {{C_y}} ({{gCA}} points against A, interval {{gCA_lo}} to {{gCA_hi}}). It also cut the collapse share to {{C_coll}} and raised Precision@30 to {{C_prec}}. Concentrating in a few protocols is where the extra yield came from, and also where the extra risk came from. The cost of diversification was largest in 2025 ({{gCA_2025}} points) and small in 2026 ({{gCA_2026}}).</p>
+<h2>R1: size alone pays almost nothing</h2>
+<p>The 30 largest pools paid {{R1_y}}, roughly a traditional savings rate. Their collapse share was low ({{R1_coll}}), but even "collapse" there mostly means large pools whose TVL halved as big depositors moved. R1 marks the floor: safety bought with almost all the yield.</p>
+
+<h1 data-key="promised">Promised against paid</h1>
+<figure class="half">{{fig:promised}}
+<figcaption><b>What each list advertised on the decision date against what it paid</b> over the next 30 days, averaged over the holdout. From <code>reports/metrics.json</code> (<code>mean_headline</code> is descriptive and chose nothing).</figcaption></figure>
+<div class="box result"><span class="bt">Finding 3</span><p><b>Headline rates overstate what pools pay, and the higher the headline, the bigger the shortfall.</b> A's lists advertised {{A_head}} and paid {{A_y}} ({{A_kept}} kept). B's advertised less, {{B_head}}, and paid more, {{B_y}} ({{B_kept}} kept). R2, built on base rates, kept {{R2_kept}}: {{R2_head}} advertised, {{R2_y}} paid.</p></div>
+<p>This is regression to the mean in action. B's whole advantage comes from <b>advertising less and keeping more</b>: it passes over some of the most extreme headlines, whose spikes fade, in favour of pools whose rates hold.</p>
+
+<h1>Risk: the model is not safer</h1>
+<div class="box warn"><span class="bt">Finding 4</span><p><b>B's gain came from yield, not safety.</b> B's picks collapsed {{B_coll}} of the time, A's {{A_coll}}, a practically identical share. The project's hoped-for claim, "higher yield <em>and</em> no higher collapse rate", is only half true: yield yes, collapses no better. Precision@30 was also the same ({{B_prec}} against {{A_prec}}).</p></div>
+<ul>
+  <li><b>On 2024, B had looked safer</b> ({{val_B_coll}} against {{val_A_coll}}). That did not carry over to the holdout. The collapse model's warnings were not specific enough at the extreme top of the market.</li>
+  <li><b>The end-of-window measure tells the same story:</b> {{B_coll_end}} for B against {{A_coll_end}} for A.</li>
+  <li><b>About one pick in six collapsed for both.</b> Among all eligible pools the base rate was {{base_collapse}}. The high-yield corner of DeFi that both A and B fish in is substantially riskier than the market as a whole.</li>
+  <li><b>These collapse rates are lower bounds.</b> Survivorship bias hides pools that died before the snapshot ({{ref:limits}}), so true collapse rates for A and B are likely higher.</li>
+</ul>
+
+<h1 data-key="differ">How B's list differs from A's</h1>
+<p>B and A shared, on average, a Jaccard overlap of {{jaccard}} each month. In 30-pool lists that is roughly 23 pools in common and 7 swapped. B is not a different strategy so much as a <b>correction</b> to A: it keeps most of the high-APY list and swaps out the pools whose headline looks least likely to last.</p>
+<figure>{{fig:swap}}
+<figcaption><b>The swap.</b> Over the holdout, B dropped {{drop_n}} pool-months that were in A's top 30 and added {{add_n}} of its own. What B added paid {{add_y}} against {{drop_y}} for what it dropped. It collapsed slightly more often ({{add_c}} against {{drop_c}}). From <code>reports/tables/dropped_from_A.csv</code> and <code>added_by_B.csv</code>.</figcaption></figure>
+<p>This is the clearest view of what the model actually did. Its substitutions paid substantially more, and B's whole lead over A comes from those 7 or so swapped pools a month. They were not safer substitutions. What this does not show is whether each swap was right <em>for the reason the model gave</em>, only that, on average, what came in out-earned what went out.</p>
+<h2 data-key="composition">What the lists held</h2>
+<table class="compact">
+  <tr><th>Medians over the holdout</th><th class="r">Headline APY</th><th class="r">TVL</th><th class="r">Reward share</th><th class="r">Stablecoin share</th><th>Most common chains</th></tr>
+  <tr><td>A</td><td class="r">{{comp_A_head}}</td><td class="r">{{comp_A_tvl}}</td><td class="r">{{comp_A_reward}}</td><td class="r">{{comp_A_stable}}</td><td>{{comp_A_chains}}</td></tr>
+  <tr><td>B</td><td class="r">{{comp_B_head}}</td><td class="r">{{comp_B_tvl}}</td><td class="r">{{comp_B_reward}}</td><td class="r">{{comp_B_stable}}</td><td>{{comp_B_chains}}</td></tr>
+  <tr><td>C</td><td class="r">{{comp_C_head}}</td><td class="r">{{comp_C_tvl}}</td><td class="r">{{comp_C_reward}}</td><td class="r">{{comp_C_stable}}</td><td>{{comp_C_chains}}</td></tr>
+  <tr><td>R2</td><td class="r">{{comp_R2_head}}</td><td class="r">{{comp_R2_tvl}}</td><td class="r">{{comp_R2_reward}}</td><td class="r">{{comp_R2_stable}}</td><td>{{comp_R2_chains}}</td></tr>
+</table>
+<p>A, B and C hold the same kind of pool: small (about $2 million), almost never stablecoins, mostly on Base, Solana and Ethereum, with no reward component in the median pool. The high rates of 2025–26 were mostly high <em>base</em> rates, the fee income of volatile, thinly capitalised pools. R2's pools are about ten times larger, four times as likely to be stablecoin pools, and centred on Ethereum.</p>
+
+<h1>List size</h1>
+<figure class="half">{{fig:k}}
+<figcaption><b>Mean realised APY by list size.</b> Smaller lists reach further into the extreme top and pay more, with more risk. From <code>reports/metrics.json</code>.</figcaption></figure>
+<table class="compact">
+  <tr><th>Top K</th><th class="r">B paid</th><th class="r">A paid</th><th class="r">B lin paid</th><th class="r">B collapsed</th><th class="r">A collapsed</th></tr>
+  <tr><td>10</td><td class="r">{{B_y10}}</td><td class="r">{{A_y10}}</td><td class="r">{{Blin_y10}}</td><td class="r">{{B_coll10}}</td><td class="r">{{A_coll10}}</td></tr>
+  <tr class="hl"><td>30 (main)</td><td class="r">{{B_y}}</td><td class="r">{{A_y}}</td><td class="r">{{Blin_y}}</td><td class="r">{{B_coll}}</td><td class="r">{{A_coll}}</td></tr>
+  <tr><td>50</td><td class="r">{{B_y50}}</td><td class="r">{{A_y50}}</td><td class="r">{{Blin_y50}}</td><td class="r">{{B_coll50}}</td><td class="r">{{A_coll50}}</td></tr>
+</table>
+<p>B stays ahead of A at every list size. At K = 10, B was also less likely to collapse than A. The ordering of approaches does not depend on the assumed capacity of 30.</p>
+
+<h1 data-key="unc">Uncertainty in full</h1>
+<figure>{{fig:forest}}
+<figcaption><b>Every gap with its 95% bootstrap interval</b>, for the main run and the $10M sensitivity run. Each panel has its own scale. The run without the APY cap is far wider and is given in the table in {{ref:sens}}. A bar entirely to the right of zero is a reliable positive difference. From <code>reports/metrics.json</code> and <code>reports/sensitivity/*/metrics.json</code>.</figcaption></figure>
+<table>
+  <tr><th>Gap, top 30, main run</th><th class="r">Mean</th><th class="r">95% interval</th><th class="r">Months ahead</th><th class="r">Wilcoxon p</th><th class="r">2025</th><th class="r">2026</th><th>Verdict</th></tr>
+  <tr class="hl"><td>B − A</td><td class="r">{{gBA}}</td><td class="r">{{gBA_lo}} to {{gBA_hi}}</td><td class="r">{{gBA_won}}</td><td class="r">{{gBA_p}}</td><td class="r">{{gBA_2025}}</td><td class="r">{{gBA_2026}}</td><td class="up">B beat A</td></tr>
+  <tr><td>B lin − A</td><td class="r">{{gBlinA}}</td><td class="r">{{gBlinA_lo}} to {{gBlinA_hi}}</td><td class="r">{{gBlinA_won}}</td><td class="r">{{gBlinA_p}}</td><td class="r">{{gBlinA_2025}}</td><td class="r">{{gBlinA_2026}}</td><td class="up">B lin beat A</td></tr>
+  <tr><td>C − A</td><td class="r">{{gCA}}</td><td class="r">{{gCA_lo}} to {{gCA_hi}}</td><td class="r">{{gCA_won}}</td><td class="r">{{gCA_p}}</td><td class="r">{{gCA_2025}}</td><td class="r">{{gCA_2026}}</td><td class="down">C did worse</td></tr>
+  <tr><td>B − R2</td><td class="r">{{gBR2}}</td><td class="r">{{gBR2_lo}} to {{gBR2_hi}}</td><td class="r">{{gBR2_won}}</td><td class="r">{{gBR2_p}}</td><td class="r">{{gBR2_2025}}</td><td class="r">{{gBR2_2026}}</td><td class="up">B beat R2</td></tr>
+  <tr><td>R2 − A</td><td class="r">{{gR2A}}</td><td class="r">{{gR2A_lo}} to {{gR2A_hi}}</td><td class="r">{{gR2A_won}}</td><td class="r">{{gR2A_p}}</td><td class="r">{{gR2A_2025}}</td><td class="r">{{gR2A_2026}}</td><td class="down">R2 did worse</td></tr>
+</table>
+<p class="small">Several comparisons are reported, so a single small p-value should not be over-read. The main claim (B − A) was fixed in advance, and its interval clears zero by a comfortable margin.</p>
+
+<h1 data-key="sens">Sensitivity runs</h1>
+<p class="lede">Two variants were scored under the same lock, with the same choices, the model retrained on each variant's data. They sit beside the main result and never replace it.</p>
+<h2>Only pools with at least $10 million</h2>
+<div class="box warn"><span class="bt">Finding 5</span><p><b>The edge mostly lives in small pools.</b> When only pools with TVL ≥ $10M are eligible, B paid {{s_min_tvl_10m_B_y}} against A's {{s_min_tvl_10m_A_y}}. The gap shrinks to {{s_min_tvl_10m_gBA}} points (interval {{s_min_tvl_10m_gBA_lo}} to {{s_min_tvl_10m_gBA_hi}}), ahead in {{s_min_tvl_10m_gBA_won}} months, barely above zero.</p></div>
+<p>This matters for a real treasury. A pool holding $2 million cannot absorb a large deposit without the depositor becoming most of the pool, and diluting its own yield. Among pools large enough to use at scale, the model's advantage is small, though still positive. B also still beat R2 here ({{s_min_tvl_10m_gBR2}} points, interval {{s_min_tvl_10m_gBR2_lo}} to {{s_min_tvl_10m_gBR2_hi}}). Diversification still cost yield (C − A {{s_min_tvl_10m_gCA}}).</p>
+<h2>Without the 1,000% APY cap</h2>
+<p>With the cap removed, the extreme spikes dominate every average. A paid {{s_no_apy_cap_A_y}} and B {{s_no_apy_cap_B_y}}, numbers driven by a handful of pools reporting absurd rates. B − A was {{s_no_apy_cap_gBA}} points, but with an enormous interval ({{s_no_apy_cap_gBA_lo}} to {{s_no_apy_cap_gBA_hi}}). The linear model, which had done best with the cap, now trailed A: {{s_no_apy_cap_gBlinA}} points (interval {{s_no_apy_cap_gBlinA_lo}} to {{s_no_apy_cap_gBlinA_hi}}).</p>
+<table class="compact">
+  <tr><th>Gap, top 30</th><th class="r">Main run</th><th class="r">Only TVL ≥ $10M</th><th class="r">No APY cap</th></tr>
+  <tr><td>B − A</td><td class="r">{{gBA}} [{{gBA_lo}}, {{gBA_hi}}]</td><td class="r">{{s_min_tvl_10m_gBA}} [{{s_min_tvl_10m_gBA_lo}}, {{s_min_tvl_10m_gBA_hi}}]</td><td class="r">{{s_no_apy_cap_gBA}} [{{s_no_apy_cap_gBA_lo}}, {{s_no_apy_cap_gBA_hi}}]</td></tr>
+  <tr><td>B lin − A</td><td class="r">{{gBlinA}} [{{gBlinA_lo}}, {{gBlinA_hi}}]</td><td class="r">{{s_min_tvl_10m_gBlinA}} [{{s_min_tvl_10m_gBlinA_lo}}, {{s_min_tvl_10m_gBlinA_hi}}]</td><td class="r">{{s_no_apy_cap_gBlinA}} [{{s_no_apy_cap_gBlinA_lo}}, {{s_no_apy_cap_gBlinA_hi}}]</td></tr>
+  <tr><td>C − A</td><td class="r">{{gCA}} [{{gCA_lo}}, {{gCA_hi}}]</td><td class="r">{{s_min_tvl_10m_gCA}} [{{s_min_tvl_10m_gCA_lo}}, {{s_min_tvl_10m_gCA_hi}}]</td><td class="r">{{s_no_apy_cap_gCA}} [{{s_no_apy_cap_gCA_lo}}, {{s_no_apy_cap_gCA_hi}}]</td></tr>
+  <tr><td>B − R2</td><td class="r">{{gBR2}} [{{gBR2_lo}}, {{gBR2_hi}}]</td><td class="r">{{s_min_tvl_10m_gBR2}} [{{s_min_tvl_10m_gBR2_lo}}, {{s_min_tvl_10m_gBR2_hi}}]</td><td class="r">{{s_no_apy_cap_gBR2}} [{{s_no_apy_cap_gBR2_lo}}, {{s_no_apy_cap_gBR2_hi}}]</td></tr>
+</table>
+<p class="small">Mean monthly gap in APY points, with its 95% bootstrap interval. From <code>reports/metrics.json</code> and <code>reports/sensitivity/*/metrics.json</code>.</p>
+<p>The lesson is not that B is suddenly 66 points better. It is that uncapped DeFi yields are dominated by a few outliers that no method predicts reliably, and the cap is what makes the averages meaningful. Without it, results are fragile, and the ranking of the linear and tree models even flips. The capped main result is the one to trust.</p>
+
+<h1>The yield–risk dial on the holdout</h1>
+<p>For illustration only, B's list was also scored on the holdout at every λ in the grid. Only the locked λ = {{lam}} is a result; the others were never used to choose anything.</p>
+<table class="compact">
+  <tr><th>B, top 30, holdout</th><th class="r">Paid</th><th class="r">Collapsed</th><th class="r">Precision@30</th></tr>
+  {{lambda_table}}
+</table>
+<p>On the holdout, λ barely mattered: every setting gave nearly the same list. The collapse model's probabilities near the very top of the market were too similar for λ to reorder much.</p>

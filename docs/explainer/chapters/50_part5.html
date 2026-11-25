@@ -1,0 +1,53 @@
+<section class="part">
+  <div class="pk">Part V</div>
+  <div class="pt">What it means, and where it stops</div>
+  <p class="pd">Putting the findings together: what the evidence supports, what it does not, the limitations a careful reader should hold in mind, and what we would do next.</p>
+</section>
+
+<h1>What we can claim</h1>
+<table>
+  <tr><th style="width:38%">Claim</th><th style="width:16%">Supported?</th><th>Evidence</th></tr>
+  <tr><td>Advertised APY overstates what top pools pay.</td><td class="up"><b>Yes, strongly</b></td><td>A kept {{A_kept}} of its headline; the shortfall grows with the headline ({{ref:rtm}}, {{ref:promised}}).</td></tr>
+  <tr><td>A model using only same-day information picks a higher-yielding 30 than the top-30-by-APY rule.</td><td class="up"><b>Yes, modestly</b></td><td>{{gBA}} points a month, interval {{gBA_lo}} to {{gBA_hi}}, {{gBA_won}} months, both years, consistent with 2024.</td></tr>
+  <tr><td>… with no higher collapse rate.</td><td><b>Not shown</b></td><td>{{B_coll}} against {{A_coll}}: no meaningful difference either way.</td></tr>
+  <tr><td>A non-linear model (LightGBM) is needed.</td><td class="down"><b>No</b></td><td>Linear models did as well ({{gBlinA}} points against A).</td></tr>
+  <tr><td>Recurring "shape" features (motifs) help.</td><td class="down"><b>No</b></td><td>Dropped by the pre-set ablation on 2024 ({{val_Bm_good}} against {{val_B_good}} good picks of 360).</td></tr>
+  <tr><td>The model adds value over "ignore promotions, prefer big pools" (R2).</td><td><b>In yield, yes; in risk-adjusted terms, unclear</b></td><td>B paid {{gBR2}} points more but collapsed {{B_coll}} against {{R2_coll}}.</td></tr>
+  <tr><td>The advantage survives at institutional scale.</td><td><b>Barely</b></td><td>Among pools ≥ $10M: {{s_min_tvl_10m_gBA}} points, interval {{s_min_tvl_10m_gBA_lo}} to {{s_min_tvl_10m_gBA_hi}}.</td></tr>
+</table>
+<h2>The story in one paragraph</h2>
+<p>Advertised DeFi yields regress towards the mean, and the top of the list regresses most. A model that reads a pool's recent history (its stability, trend, size and standing against the market) can tell which headline rates are more likely to hold. It uses that to swap about seven of the 30 naive picks each month for pools that pay more. The improvement is real and consistent, but small. It comes from yield rather than safety, it does not need a complex model, and it is concentrated in small pools that a large treasury could not use. The high yields on offer in 2025–26 were paid for with high risk: about one pick in six collapsed under every high-yield approach, and the only way to cut that was to accept far lower yields.</p>
+
+<h1 data-key="limits">Limitations</h1>
+<p class="lede">Each of these is stated in the README and was known before the holdout was scored.</p>
+<table>
+  <tr><th style="width:22%">Limitation</th><th>What it means</th><th style="width:28%">Effect on the findings</th></tr>
+  <tr><td><b>Survivorship bias</b></td><td>The pool list holds pools alive at the snapshot. Only {{ended}} of {{pools_hist}} listed pools have a history that ended early, so pools that died before the snapshot are almost all missing.</td><td>Collapse rates are lower bounds. Risk-loving rules (A, B) look better than they would have in reality.</td></tr>
+  <tr><td><b>APY is not total return</b></td><td>Token price changes and impermanent loss in multi-token pools are not counted. Only {{comp_B_stable}} of B's median list was stablecoin pools.</td><td>Realised returns of A and B in dollars could differ substantially from their APYs.</td></tr>
+  <tr><td><b>Capacity</b></td><td>The median pool in A's and B's lists held about $2M. A large deposit would move the yield it is chasing.</td><td>The $10M run shows the edge shrinks to {{s_min_tvl_10m_gBA}} points among usable pools.</td></tr>
+  <tr><td><b>Equal weights</b></td><td>Every pick gets the same share; no position sizing.</td><td>A real allocator would size by capacity and risk.</td></tr>
+  <tr><td><b>Collapse is a proxy</b></td><td>TVL halving or reporting stopping stands in for exploits, depegs and runs.</td><td>Some collapses are benign outflows, and some losses (partial depegs) are missed.</td></tr>
+  <tr><td><b>Data can be revised</b></td><td>An aggregator may correct or backfill history.</td><td>The frozen copy fixes what we used; a new download could differ.</td></tr>
+  <tr><td><b>Extreme values</b></td><td>Rates up to about 1,000,000% appear; results depend on the 1,000% cap.</td><td>Without the cap, results are dominated by outliers ({{ref:sens}}).</td></tr>
+  <tr><td><b>The choice of K and of "good"</b></td><td>K = 30 is assumed; Precision@K's "good" uses the month's median, which is low.</td><td>Results are stable across K = 10, 30, 50; λ selection by Precision@K would favour safety without limit ({{ref:lambda}}).</td></tr>
+  <tr><td><b>One market period</b></td><td>The holdout covers one 22-month stretch of one market.</td><td>The edge may not persist; a live record is the real test.</td></tr>
+</table>
+
+<h1>What a treasury should take away</h1>
+<ul>
+  <li><b>Never take a headline APY at face value.</b> Across all eligible pools, the top 5% by APY kept about {{rtm_kept}} of their advertised rate. The top 30 kept about {{A_kept}}.</li>
+  <li><b>Read the history, not the headline.</b> Stability, trend, size and relative standing tell you more than today's rate. A simple weighted score of these is enough.</li>
+  <li><b>Decide your risk appetite first.</b> The choice between roughly 40% yield with 8% collapses (R2) and roughly 175% yield with 17% collapses (A or B) is a policy decision, not a modelling one.</li>
+  <li><b>Size matters.</b> Most of the extra yield sits in pools too small for a large treasury.</li>
+  <li><b>Diversify by protocol.</b> Capping exposure per project and chain (C) cut collapses noticeably for a moderate cost in yield.</li>
+</ul>
+
+<h1>What comes next</h1>
+<p>The project's design includes a live phase that was planned but not built during the graded period:</p>
+<ul>
+  <li><b>Hourly snapshots</b> of the pool list from now on, so pools that later die are kept. This fixes survivorship bias for every future month.</li>
+  <li><b>A monthly scorer</b> that uses the same feature code and the locked model to write A, B and C lists on the 1st of each month into an append-only <b>paper-trading ledger</b>. The ledger is settled with the same outcome code 30 days later, and it is the only test nobody can tune after the fact.</li>
+  <li><b>A rolling refit</b> that retrains before each month on every closed window, reported beside the single fit.</li>
+  <li><b>Better risk labels</b>, for example linking collapses to known exploit and depeg events, and modelling price risk for non-stable pools.</li>
+  <li><b>Capacity-aware selection</b> that limits the deposit to a fraction of each pool's TVL and sizes positions accordingly.</li>
+</ul>

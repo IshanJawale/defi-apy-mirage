@@ -1,0 +1,82 @@
+/* The 3D stage is a graphite display in both themes: a dot-grid screen behind a transparent canvas, chrome chips for
+   controls, and tooltips drawn as small windows. Overlay text reads its colours from stage-scoped tokens. */
+.stage {
+  --ink: var(--stage-ink); --ink-2: var(--stage-ink-2); --ink-3: #8d8d88; --rule: #4a4a48;
+  position: relative; width: 100%; height: var(--stage-h, min(72vh, 760px)); min-height: 380px;
+  background: var(--dots-light), radial-gradient(ellipse at 50% 45%, #2b2b2b 0%, var(--stage-bg) 70%);
+  border: var(--hair) solid #000; overflow: hidden; isolation: isolate;
+  touch-action: none; container-type: inline-size;
+}
+/* scanlines: the one decorative layer, faint enough to vanish behind the data */
+.stage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+.stage:fullscreen { --stage-h: 100vh; border: 0; }
+.canvas { position: absolute; inset: 0; }
+.canvas canvas { outline: none; }
+
+/* toolbar: chrome chips, top-right */
+.toolbar {
+  position: absolute; top: var(--sp-3); right: var(--sp-3); z-index: 3; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap;
+  justify-content: flex-end; max-width: calc(100% - var(--sp-5));
+}
+.group { display: inline-flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.tool, .view {
+  height: 30px; display: grid; place-items: center; border: 0; background: var(--chrome); color: var(--graphite);
+  transition: background-color var(--dur-1) steps(2, end);
+}
+.tool { width: 30px; }
+.view { padding: 0 var(--sp-3); font-size: var(--fs-caption); font-weight: var(--fw-medium); white-space: nowrap; }
+.tool:hover, .view:hover { background: var(--pink); }
+.tool[aria-pressed="true"], .view[aria-pressed="true"] { background: #f4f4f2; color: var(--graphite); box-shadow: inset 0 -3px 0 var(--pink); }
+
+.outer { min-width: 0; }
+.hint { font-family: var(--font-mono); font-size: var(--fs-eyebrow); color: var(--ink-3); margin-top: var(--sp-2); }
+.corner { position: absolute; left: var(--sp-3); top: var(--sp-3); z-index: 2; max-width: min(46%, 360px); }
+
+.anchors { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.anchor { position: absolute; left: 0; top: 0; will-change: transform; }
+.anchorIn { white-space: nowrap; }
+.center { transform: translate(-50%, -50%); }
+.above { transform: translate(-50%, calc(-100% - 14px)); }
+.below { transform: translate(-50%, 8px); }
+.right { transform: translate(12px, -50%); }
+.left { transform: translate(calc(-100% - 12px), -50%); }
+.tick { font-family: var(--font-mono); font-size: 11.5px; color: var(--stage-ink-2); font-variant-numeric: tabular-nums; }
+.title { font-family: var(--font-pixel); font-size: 17px; line-height: 1.1; color: var(--graphite); background: var(--chrome); padding: 1px 6px; }
+
+/* the tooltip: a small chrome window with a black title bar */
+.tip {
+  --ink: var(--graphite); --ink-2: #4a4a47;
+  min-width: 230px; background: var(--chrome); color: var(--graphite); border: var(--hair) solid #000; box-shadow: 4px 4px 0 #000;
+  font-size: var(--fs-caption); line-height: 1.45; white-space: normal; padding-bottom: var(--sp-2);
+}
+.tipTitle { background: #000; color: #f4f4f2; font-family: var(--font-pixel); font-size: var(--fs-pixel); line-height: 24px; padding: 0 var(--sp-2); }
+.tipSub { color: var(--ink-2); font-family: var(--font-mono); font-size: 11px; padding: var(--sp-1) var(--sp-2) var(--sp-1); border-bottom: var(--hair) dotted rgba(30, 30, 30, 0.3); margin-bottom: var(--sp-1); }
+.tipRow { display: flex; justify-content: space-between; gap: var(--sp-4); padding: 1px var(--sp-2); }
+.tipRow span { color: var(--ink-2); }
+.tipRow b { color: var(--graphite); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
+.tipTitle + .tipRow { margin-top: var(--sp-1); }
+
+.legend { background: var(--chrome); color: var(--graphite); border: var(--hair) solid #000; font-size: var(--fs-caption); width: 230px; }
+.legendTitle { background: #000; color: #f4f4f2; font-family: var(--font-pixel); font-size: 17px; line-height: 22px; padding: 0 var(--sp-2); }
+.ramp { height: 10px; margin: var(--sp-2) var(--sp-2) 0; border: var(--hair) solid #000; }
+.rampEnds { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 11px; padding: 2px var(--sp-2) var(--sp-2); }
+
+@media (max-width: 767px) {
+  .stage { --stage-h: 64svh; min-height: 340px; }
+  .hint { display: none; }
+  .corner { max-width: 60%; }
+  .tip { min-width: 0; }
+}
+@container (max-width: 559px) {
+  .corner { top: auto; bottom: var(--sp-3); }
+  .tick { font-size: 11px; }
+  .title { font-size: 15px; padding: 0 3px; }
+}
+
+@media (pointer: coarse) {
+  .tool { width: var(--target); height: var(--target); }
+  .view { height: var(--target); }
+}
