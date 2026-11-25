@@ -1,0 +1,206 @@
+# Picking Where to Deposit: 12-minute presentation plan
+
+Three speakers with **4 minutes each**: 15 slides, 5 per speaker. The scripts are about 520–550 words each, which takes about 4 minutes at a steady presenting pace (~135 words a minute). The ✂ lines are optional and buy back 20–40 seconds if needed.
+
+| Time | Speaker | Part | Slides |
+|---|---|---|---|
+| 0:00 – 4:00 | **Parth** | The problem and the theory | 1 – 5 |
+| 4:00 – 8:00 | **Ishan** | The technical build | 6 – 10 |
+| 8:00 – 12:00 | **Sarthak** | The experiment and the results | 11 – 15 |
+
+**Timing checkpoints.** Parth hands over by **4:00**, Ishan by **8:00**. Sarthak should be on slide 14 (robustness) by **10:50**. If anyone runs long, the "cut if short on time" lines are marked ✂.
+
+Every number below comes from `reports/metrics.json`, `reports/selection.json`, `reports/sensitivity/*` and `data/frozen/MANIFEST.json` (holdout scored 24 Nov 2026, lock `8ee1021f…`). Please don't round them differently on the slides from how they're said.
+
+---
+
+## Part 1 · Parth: the problem and the theory (0:00 – 4:00)
+
+### Slide 1 · Title (0:00 – 0:20)
+**On screen:** "Picking Where to Deposit", the team names, and one line: *15,000 places to earn yield. Room for 30.*
+
+> Good morning. Imagine you run the treasury of a company that holds spare money in stablecoins, crypto dollars. There are about fifteen thousand places on the internet where you can deposit them and earn interest. You can only manage thirty. Which thirty do you pick? That is our project.
+
+### Slide 2 · The decision (0:20 – 1:15)
+**On screen:** a simple diagram: *1st of the month → pick 30 eligible pools using only what is known that day → hold 30 days → judge by what they actually paid, and whether they collapsed.*
+
+> Each of these places is a DeFi *pool*: a smart contract where people deposit money together, and every pool advertises a yearly rate, its APY. On the first of every month our treasury picks thirty pools and holds them for thirty days, and it may use only information published *before* that day.
+>
+> A good decision has two parts. The pools should actually *pay* a high yield over those thirty days, the realised yield, not the advertised one. And they should not *collapse*: we define collapse as the money in the pool falling below half within the month, or the pool disappearing.
+>
+> The obvious rule, and the one yield websites use, is to sort by advertised APY and take the top thirty. We call that **rule A**. Our question: can a model that reads the same public information more carefully pick a better thirty?
+
+### Slide 3 · Where yield comes from (1:15 – 2:15)
+**On screen:** `APY = base APY + reward APY`, with two arrows labelled *dilution* and *token selling*, and one line: *"A rate far above its peers is either temporary or payment for risk."*
+
+> An advertised APY has two parts. **Base APY** is paid by real activity, borrowers paying interest or traders paying fees. **Reward APY** is a promotion: the project pays you in its own token to attract deposits.
+>
+> Rewards tend to destroy themselves. Money flows in to chase the rate, so the same rewards are split among more dollars, and people sell the reward tokens, so their price falls.
+>
+> There is also a basic economic argument. If a safe deposit paid far more than every similar one, money would pour in until it didn't. So a rate that stands far above its peers is usually one of two things: it is **temporary**, or it is **payment for risk**, something that might blow up. Either way, sorting by headline rate should go wrong.
+
+### Slide 4 · Why the top of the list disappoints (2:15 – 3:25)
+**On screen:** `docs/explainer/figures/rtm.svg` (advertised vs paid by APY percentile). Big numbers: *top 30 advertised **230.9%**, paid **172.0%***.
+
+> The statistical name for this is **regression to the mean**, or the winner's curse. Think of today's APY as a lasting level, plus a temporary spike, plus noise. If you take the top thirty out of thousands, you mostly select the biggest spikes and the luckiest noise, and next month those fade.
+>
+> This chart is our own data. Pools sorted by how their APY ranked that day: at the bottom they actually paid *more* than they advertised, and at the top they paid *less*. The top thirty each month, exactly what rule A picks, advertised **230.9%** on average and paid **172.0%**. Only three quarters of the promise.
+>
+> ✂ One more idea matters. This is a *ranking* problem, not a prediction problem. We don't need to know exactly what each pool pays, only which thirty pay the most. So we judge methods by what their top thirty earned, not by average error.
+
+### Slide 5 · What we set out to test (3:25 – 4:00)
+**On screen:** three hypotheses as a checklist.
+1. The model's top 30 earns **more realised yield** than rule A.
+2. …with **no higher collapse rate**.
+3. …and it beats a strong simple rule, **R2**: the highest *base* APY among pools over $10M.
+
+> So we tested three things. Does a model beat rule A on what pools actually pay? Does it do that without taking more collapses? And does it beat a smart simple rule, R2, which just ignores the promotional part and sticks to big pools? If a one-line rule did as well, the model wouldn't be worth it.
+>
+> Ishan will show you how we built it, and how we made sure the test was honest.
+
+*Word count ≈ 545 (≈ 500 without the ✂ lines).*
+
+---
+
+## Part 2 · Ishan: the technical build (4:00 – 8:00)
+
+### Slide 6 · The data (4:00 – 4:50)
+**On screen:** pipeline strip *Fetch → Freeze → Panel → Models → Choose on 2024 → Lock → Score once*. Data box: **14,920 pools listed · 7,483,317 daily rows · Feb 2022 – Nov 2026**.
+
+> Thanks, Parth. Everything comes from DefiLlama's free public yields API. We downloaded the daily history of *every* listed pool, not just today's big ones, because small pools are the ones that collapse. That is **14,920** pools and **7.48 million** daily rows, from February 2022 to November 2026.
+>
+> DefiLlama's data changes daily, so we **froze** it: two Parquet files with SHA-256 fingerprints, and every later step reads only those. One important detail: the pool list also carries "as of today" statistics, today's APY and today's TVL. Using those to judge a decision made in 2025 would leak the future, so they are thrown away at load.
+
+### Slide 7 · The panel: features and outcomes (4:50 – 5:50)
+**On screen:** one row of the panel, split down the middle: *features (before t)* | *outcomes (after t)*. Below it: **55 decision dates · 67,944 eligible pool-months**.
+
+> From that we build a **panel**: one row per eligible pool per month, **67,944** rows over **55** monthly decision dates. Eligible means at least a million dollars in the pool, a recent data point, and thirty days of history.
+>
+> Each row has **22 features**, all from days *before* the decision date: today's APY and its base/reward split, recent averages, volatility and trend, age, size and money flows, chain and project, plus the pool's *percentile among that day's pools*, because what counts as a high rate changes from year to year.
+>
+> And each row has three **outcomes**, measured after the date: the realised yield over thirty days, whether it collapsed, and whether it was "good", meaning above that month's median and not collapsed. A dead pool earns zero for its dead days. Daily APYs are capped at 1,000%, because some pools report a million percent.
+
+### Slide 8 · The models (5:50 – 6:50)
+**On screen:** `score = ŷ − λ · p̂`, with ŷ = LightGBM (Huber) predicted yield and p̂ = LightGBM collapse probability. A small table of the six approaches: A, R1, R2, **B**, C, B lin.
+
+> Model B is two LightGBM gradient-boosting models: one predicts the yield a pool will actually pay, with a Huber loss so a few crazy pools can't dominate, and one predicts the probability it collapses. B ranks by **predicted yield minus λ times collapse probability**. λ is the price of a collapse in APY points: a visible dial between yield and safety.
+>
+> We compare it with five others: A; R1, the largest pools; R2, the base-rate rule; C, which is B capped at three pools per project for diversification; and B-lin, the same score from simple linear models, to check whether the complex model earns its keep.
+>
+> ✂ We also tried **motifs**: clustering every pool's last thirty days into 64 recurring shapes with e-means, like "spike then decay", as extra features.
+
+### Slide 9 · Keeping the test honest (6:50 – 7:40)
+**On screen:** a timeline bar: *training → 2024 validation (all choices) → Jan 2025 – Oct 2026 holdout (scored once)*. Badges: *purged folds · lock (SHA-256) · 25 tests*.
+
+> Backtests usually fool people through leakage, so most of the engineering went here. Every choice was made on the **twelve months of 2024 only**, in four quarterly folds, and each fold trains only on months whose thirty-day outcome had already closed. That is the *purge*. That chose λ = **40**, the tree sizes, and it **dropped the motifs**: with them, 314 good picks out of 360; without, 318.
+>
+> Then we wrote a **lock**, like pre-registration in science: the config, every choice, and fingerprints of the data and the code. The holdout, **22 months from January 2025 to October 2026**, refuses to run without it and was scored exactly once. Twenty-five automated tests guard this. One of them scrambles all future data and proves every feature stays bit-identical.
+
+### Slide 10 · Reproducible, and explorable (7:40 – 8:00)
+**On screen:** a screenshot of the dashboard Explorer (the 3D cloud), plus `python run_all.py --check  →  ~2 minutes, no network`.
+
+> The whole result rebuilds from the frozen files in about two minutes, with no network. And we built a dashboard where you can open any month, see every pool in 3D, and see what each method picked. Sarthak will now tell you what happened.
+
+*Word count ≈ 550 (≈ 525 without the ✂ lines).*
+
+---
+
+## Part 3 · Sarthak: the experiment and the results (8:00 – 12:00)
+
+### Slide 11 · The headline (8:00 – 9:00)
+**On screen:** `reports/figures/fig1_monthly_yield.png` (or the dashboard Verdict chart). Three big numbers: **B 177.6%** · **A 172.0%** · **+5.57 pts / month (95% CI +2.89 to +8.51)**.
+
+> Thanks, Ishan. Over the twenty-two held-out months, the model's thirty picks paid **177.6%** a year, against **172.0%** for rule A. That is **5.57 points a month** more.
+>
+> Is it luck? The thirty pools in a month share the same market, so the real unit is the month: twenty-two observations. We compare A and B within each month, which cancels the market's shared move, and bootstrap those twenty-two differences. The 95% interval is **+2.89 to +8.51**, entirely above zero. B won **17 of 22 months**, the Wilcoxon p-value is **0.0003**, and it held in **both years**: +5.63 in 2025 and +5.50 in 2026. On 2024, where every choice was made, the gap was +4.65, so the holdout confirms validation rather than contradicting it.
+>
+> And the losses were small. B trailed A in only five months, the worst by **1.3 points**, while its best month, June 2026, was **23.7 points** ahead.
+
+### Slide 12 · How it wins (9:00 – 9:50)
+**On screen:** `docs/explainer/figures/promised.svg` and `reports/figures/fig7_swaps.png`. Numbers: *A kept 75% of its headline, B 83%, R2 94%*. *Dropped from A: 72.8% · Added by B: 95.5%.*
+
+> Where does the gain come from? Look at promised versus paid. A's lists advertised 230.9% and kept **75%** of it. B advertised *less*, 213.0%, and kept **83%**. R2, built on base rates, kept 94%. Exactly what Parth's theory predicted.
+>
+> B and A share about 23 of their 30 pools each month (Jaccard 0.61). B's whole advantage comes from swapping about seven. Over the holdout, the pools B threw out of A's list paid **72.8%**, and the pools it put in paid **95.5%**.
+
+### Slide 13 · What did *not* work (9:50 – 10:50)
+**On screen:** `reports/figures/fig2_summary.png` (yield and collapse share for all six approaches). Four short lines, each with a ✗ or ✓.
+
+> Now the honest part. Our second hypothesis **failed**: B is *not safer*. **17.4%** of its picks collapsed against **17.1%** for A. The gain came from yield, not from avoiding disasters.
+>
+> Second, the fancy model wasn't needed. The simple linear version, B-lin, did slightly *better*: **179.5%**, **+7.46** points against A. The value is in the features, not in the trees. The motifs didn't help either, which is why we dropped them.
+>
+> Third, R2. In yield, B crushed it: R2 paid only **40.0%**. But R2's picks collapsed just **8.0%** of the time. That's the risk premium from the theory: B earns more because it takes more risk. And diversification, approach C, cut collapses to **13.8%**, but cost about **14 points** of yield.
+
+### Slide 14 · Does it survive other choices? (10:50 – 11:30)
+**On screen:** `reports/figures/fig9_sensitivity.png`. Two lines: *Only pools ≥ $10M: **+0.89** (CI +0.01 to +1.83)* · *No APY cap: +65.85, CI +3.78 to +183.9 (noise)*.
+
+> We stress-tested it, under the same lock. If we only allow pools with at least ten million dollars, the kind a real treasury could use, the edge shrinks to **0.89 points**, barely above zero. So most of the advantage lives in small pools. Without the 1,000% cap, the averages are dominated by a few absurd outliers and the interval becomes enormous; the cap is what makes the averages meaningful. And the list size doesn't change the story: B stays ahead of A with ten picks and with fifty.
+
+### Slide 15 · Conclusion (11:30 – 12:00)
+**On screen:** three takeaways and one line of limitations: *survivorship bias · APY ≠ total return · capacity*.
+
+> So: headline rates overstate what pools pay. A model that reads a pool's history beats the naive rule, reliably but modestly, through yield, not safety, and a simple model is enough. The limits: our data mostly misses pools that died before the snapshot, so collapse rates are lower bounds; APY isn't total return; and the edge is mainly in small pools. The real test is a live ledger going forward. Thank you, and we're happy to take questions.
+
+*Word count ≈ 520.*
+
+---
+
+## Slides and visuals checklist
+
+| Slide | Visual | Where it is |
+|---|---|---|
+| 4 | Advertised vs paid by APY percentile | `docs/explainer/figures/rtm.svg` (also in the PDF, Chapter 11) |
+| 6 | Pipeline strip | draw in the slide tool, or screenshot the dashboard *Method → Pipeline* |
+| 9 | Train / validate / holdout timeline | `docs/explainer/figures/timeline.svg` |
+| 10 | 3D opportunity cloud | dashboard *Explorer*, or `docs/explainer/figures/shot_cloud.png` |
+| 11 | Monthly yield, B vs A, with gap bars | `docs/explainer/figures/monthly.svg` or `reports/figures/fig1_monthly_yield.png` |
+| 12 | Promised vs paid; the swap | `docs/explainer/figures/promised.svg`, `docs/explainer/figures/swap.svg` |
+| 13 | All approaches: yield and collapse | `docs/explainer/figures/summary.svg` or `reports/figures/fig2_summary.png` |
+| 14 | Sensitivity runs | `reports/figures/fig9_sensitivity.png`, `docs/explainer/figures/forest.svg` |
+
+Keep the colours consistent across slides: **B pink, A deep teal, R2 mustard**, as in the dashboard and the PDF.
+
+---
+
+## Likely questions and who takes them
+
+| Question | Who | Short answer |
+|---|---|---|
+| Why not just pick the highest APY? Isn't that what people do? | Parth | Regression to the mean: the top 30 kept only 75% of what they advertised (230.9% → 172.0%). |
+| Why is collapse "TVL below half"? | Parth / Ishan | It's objective and computed the same way for every method from published data; we never hand-label. It's a proxy: some benign outflows count, and some partial depegs are missed. |
+| How do you know there's no look-ahead? | Ishan | Features use only days before t; a test scrambles all future data and checks every feature is bit-identical; snapshot fields are dropped; folds are purged; the holdout ran once under a lock. |
+| Why λ = 40, the edge of the grid? | Ishan | It won on 2024 Precision@30 (318/360). A wider grid keeps raising Precision while yield falls, because "good" only needs the median yield, so we kept the brief's grid; a second criterion (max yield with collapse ≤ A's) also picks 40. |
+| Why did motifs get dropped? | Ishan | The pre-set ablation on 2024: 314 vs 318 good picks out of 360, within the noise (a different machine moved results by about one pick). |
+| Is +5.57 points meaningful? | Sarthak | Per 30-day hold it's ~0.46% of the money, about $4,600 a month per $1M, *if* it could be deployed at that scale, which the $10M run says it mostly can't. |
+| Why did the linear model do better? | Sarthak | The signal is in the features (recent averages, volatility, trend, size, ranks); a weighted sum captures it. The intervals overlap, so call them equal. |
+| Would you invest with this? | Sarthak | Not as-is: survivorship bias makes collapse rates lower bounds, APY ignores price risk, and the edge shrinks in pools large enough to use. A live paper-trading ledger is the next step. |
+| How many observations? | Sarthak | 22 months, not 660 picks, because the 30 pools in a month share one market. That's why we bootstrap months. |
+
+---
+
+## Quick number sheet (for everyone)
+
+| | Value |
+|---|---|
+| Pools listed / with history | 14,920 / 14,916 |
+| Daily rows | 7,483,317 (2022-02-11 to 2026-11-24) |
+| Panel | 67,944 eligible pool-months, 55 decision dates |
+| Holdout | Jan 2025 – Oct 2026, 22 months, scored once (lock `8ee1021f…`) |
+| B / A / B lin / C / R2 / R1 realised APY (top 30) | 177.6% / 172.0% / 179.5% / 158.3% / 40.0% / 2.3% |
+| Collapse share B / A / C / R2 | 17.4% / 17.1% / 13.8% / 8.0% |
+| B − A | +5.57 [+2.89, +8.51], 17 of 22 months, p = 0.0003 |
+| B lin − A | +7.46 [+4.89, +10.24], 20 of 22 months |
+| B − R2 | +137.6 [+116.8, +159.6] |
+| C − A | −13.71 [−22.60, −5.69] |
+| Advertised → paid (kept) | A 230.9 → 172.0 (75%) · B 213.0 → 177.6 (83%) · R2 42.4 → 40.0 (94%) |
+| Swap | dropped from A 72.8% · added by B 95.5% · Jaccard 0.61 |
+| Only TVL ≥ $10M, B − A | +0.89 [+0.01, +1.83] |
+| 2024 validation | B 141.2% vs A 136.5% (+4.65); λ = 40; 318/360 good picks |
+| Top K = 10 / 50, B vs A | 302.1% vs 291.2% / 136.8% vs 133.2% |
+
+## Rehearsal tips
+- Rehearse with a timer and say the handoff lines word for word; handoffs are where 12-minute talks lose 30 seconds.
+- Each speaker should own their slide clicker section; the next speaker stands up during the last sentence of the previous part.
+- Say numbers once, slowly, and let the slide carry the rest. If you go over, drop the ✂ lines first.
+- Sarthak's slide 13 (what didn't work) is a strength, not an apology: the brief rewards stating negative results clearly.
