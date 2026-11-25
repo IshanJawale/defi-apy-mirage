@@ -5,7 +5,8 @@
   font-size: var(--fs-display); font-weight: var(--fw-medium); line-height: var(--lh-display); letter-spacing: var(--track-display);
   font-variant-numeric: tabular-nums; text-transform: capitalize; animation: boot var(--dur-3) steps(5, end) both;
 }
-@keyframes boot { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+/* ends open (negative insets) so the reveal can never crop overflowing glyphs */
+@keyframes boot { from { clip-path: inset(0 -50vw 100% -50vw); } to { clip-path: inset(-0.3em -50vw -0.3em -50vw); } }
 .stepper { display: flex; gap: 2px; align-items: center; }
 
 /* the month selector: a window whose bar lights up while you scrub it */

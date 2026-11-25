@@ -16,10 +16,14 @@
 .display {
   font-size: var(--fs-display); font-weight: var(--fw-medium); line-height: var(--lh-display); letter-spacing: var(--track-display);
   font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 0.04em; min-width: 0;
+  container-type: inline-size;
 }
+/* each line ("[B] Paid 177.6%") is about 6.4em wide: size it from the column so it never runs past it */
+.line { font-size: min(var(--fs-display), 14.5cqi); }
 .line { display: flex; align-items: center; gap: 0.18em; white-space: nowrap; animation: boot var(--dur-3) steps(5, end) both; }
 .line + .line { animation-delay: 120ms; }
-@keyframes boot { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+/* ends open (negative insets) so the reveal can never crop overflowing glyphs */
+@keyframes boot { from { clip-path: inset(0 -50vw 100% -50vw); } to { clip-path: inset(-0.3em -50vw -0.3em -50vw); } }
 /* the approach's identity chip, the same one the tables use, scaled to the cap height */
 .chip {
   flex: none; display: inline-grid; place-items: center; line-height: 1;
@@ -61,4 +65,4 @@
 .exploreText { color: var(--ink-2); margin-top: var(--sp-2); max-width: 70ch; }
 
 @media (max-width: 1023px) { .hero { grid-template-columns: minmax(0, 1fr); padding: var(--sp-7) var(--sp-4) var(--sp-5); } .claim { max-width: none; } }
-@media (max-width: 559px) { .explore { grid-template-columns: 1fr; } .display { font-size: 11.5vw; } }
+@media (max-width: 559px) { .explore { grid-template-columns: 1fr; } }
