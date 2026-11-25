@@ -10,7 +10,7 @@ import { Drawer } from "../ui/Drawer";
 import s from "./shell.module.css";
 
 export const SECTIONS = [
-  { to: "/", label: "Verdict", end: true },
+  { to: "/verdict", label: "Verdict", end: false },
   { to: "/explore", label: "Explorer", end: false },
   { to: "/robustness", label: "Robustness", end: false },
   { to: "/method", label: "Method", end: false },
@@ -61,7 +61,7 @@ export function Masthead() {
     <>
       <header className={s.mast}>
         <div className={s.mastIn}>
-          <NavLink to="/" className={s.word} viewTransition aria-label="Where to deposit, home">
+          <NavLink to="/" end className={s.word} viewTransition aria-label="Where to deposit, home">
             <span className={s.logo} aria-hidden><span /><span /><span /><span /></span>
             <span className={s.wordMark}>Where To Deposit</span>
             <span className={s.wordSub}>Holdout Test 1.0</span>

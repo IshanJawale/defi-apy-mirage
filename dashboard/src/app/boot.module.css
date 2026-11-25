@@ -1,0 +1,46 @@
+/* The boot screen: a graphite room with one chrome window, in the dashboard's own language. */
+.root {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--sp-4);
+  background: var(--dots-light), radial-gradient(ellipse at 50% 40%, #2b2b2b 0%, #161616 75%); color: #f4f4f2;
+  animation: in var(--dur-2) steps(3, end);
+}
+.root::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+.leaving { animation: out 260ms steps(4, end) forwards; }
+@keyframes in { from { opacity: 0; } }
+@keyframes out { to { opacity: 0; clip-path: inset(48% 0 48% 0); } }
+
+.window { position: relative; z-index: 1; width: min(720px, 100%); background: #000; border: var(--hair) solid #000; box-shadow: 8px 8px 0 var(--pink); }
+.bar {
+  display: flex; justify-content: space-between; gap: var(--sp-3); align-items: center; height: 30px; padding: 0 var(--sp-3);
+  background: var(--chrome); color: var(--graphite); font-family: var(--font-pixel); font-size: var(--fs-pixel); line-height: 1;
+}
+.barRight { font-family: var(--font-mono); font-size: 11px; }
+.field { position: relative; height: min(46vh, 360px); background: var(--dots-light), #161616; border-bottom: var(--hair) solid #333; }
+.tag {
+  position: absolute; font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; opacity: 0; transition: opacity var(--dur-2) steps(3, end);
+}
+.tagA { right: var(--sp-3); top: var(--sp-3); background: #f4f4f2; color: var(--graphite); }
+.tagB { right: var(--sp-3); top: calc(var(--sp-3) + 24px); background: var(--pink); color: var(--graphite); }
+.on { opacity: 1; }
+
+.log { list-style: none; margin: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-caption); line-height: 1.8; }
+.log li { display: flex; gap: var(--sp-3); }
+.mark { white-space: pre; flex: none; }
+.ok { color: #8f8f8a; }
+.ok .mark { color: var(--pt-good); }
+.now { color: #f4f4f2; }
+.now .mark { color: var(--pink); animation: blink 0.8s steps(2, end) infinite; }
+.wait { color: #4d4d4a; }
+@keyframes blink { 50% { opacity: 0; } }
+.meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 0 var(--sp-3) var(--sp-3); }
+.cell, .cellOn { height: 8px; background: #2e2e2e; }
+.cellOn { background: var(--pink); }
+
+.skip {
+  position: absolute; z-index: 1; right: var(--sp-4); bottom: var(--sp-4); height: var(--chip-h); padding: 0 var(--sp-3); border: 0;
+  background: var(--chrome); color: var(--graphite); font-size: var(--fs-small); font-weight: var(--fw-medium);
+}
+.skip:hover { background: var(--pink); }

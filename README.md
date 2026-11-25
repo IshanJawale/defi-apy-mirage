@@ -120,19 +120,22 @@ Every number in it is filled in from `reports/` and `data/` when it is built:
 ## Dashboard
 
 `dashboard/` is a React + TypeScript app (Vite) with hand-built D3/SVG charts on one shared chart core and two three.js
-figures on one shared 3D stage. Four sections, numbered in the masthead:
+figures on one shared 3D stage. The first visit of a session opens with a short, skippable boot animation (pools are
+scanned, rule A takes its 30, the model takes its 30; never shown with reduced motion). The landing page (`/`) describes
+the project, replays the same picking story on the latest month's real pools on a desktop of draggable windows, and
+gives the headline result and an honesty FAQ. Then four sections:
 
-- **01 Verdict**: the result as one sentence and three figures (B − A and B − R2 with their 95% intervals, collapse share),
+- **Verdict** (`/verdict`): the result as one sentence and three figures (B − A and B − R2 with their 95% intervals, collapse share),
   then realised APY per month with the paired B − A gap beneath it on the same axis (one crosshair reads both; the
   figures follow it), promised against paid, what B swapped out of A's list, what each list held, and every approach in one table.
-- **02 Explorer** (`/explore/:date`): pick a held-out month from a strip of B − A bars; the 3D cloud of every eligible pool
+- **Explorer** (`/explore/:date`): pick a held-out month from a strip of B − A bars; the 3D cloud of every eligible pool
   (placed only by what was known on the day, coloured by who picked it or by what it paid next) with real axes, back-wall
   grids, drop lines, view presets, zoom, reset, auto-rotate and full screen; a rail with the month's figures, layer
   toggles and the pool under the pointer; the lists side by side, sortable. Any pool opens in a side drawer at
   `/pool/:id` (daily APY, capped at 1,000% like the pipeline, and TVL) without leaving the month.
-- **03 Robustness**: every approach by month for any list size and measure, a forest plot of every gap for the main run
+- **Robustness**: every approach by month for any list size and measure, a forest plot of every gap for the main run
   and both sensitivity runs (optionally by year), list size, the yield–risk dial, and the summary table.
-- **04 Method**: Pipeline (the eight steps, the shape-training timeline, what the tests guarantee), Motifs (a real
+- **Method**: Pipeline (the eight steps, the shape-training timeline, what the tests guarantee), Motifs (a real
   pool-month as its 60-number vector, all 64 shapes in 3D linked to a scatter, e-means against Lloyd, the ablation),
   Selection (how λ and the trees were chosen, the purged folds) and Data (counts, survivorship, eligible pools per month,
   sources, frozen-file and lock hashes).

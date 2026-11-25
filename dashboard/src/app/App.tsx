@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect } from "react";
 import { createHashRouter, matchPath, Navigate, Route, RouterProvider, Routes, useLocation, useNavigate, useParams, type Location } from "react-router-dom";
 import { AppProvider, useApp } from "./AppContext";
 import { Masthead } from "./Masthead";
+import { BootScreen } from "./BootScreen";
 import type { NavState } from "./navigation";
 import { EmptyState, ErrorBoundary, Skeleton } from "../ui/states";
 import { useIndex } from "../data/hooks";
@@ -10,6 +11,7 @@ import layout from "../pages/layout.module.css";
 import s from "./shell.module.css";
 import ui from "../ui/ui.module.css";
 
+const Landing = lazy(() => import("../pages/Landing"));
 const Verdict = lazy(() => import("../pages/Verdict"));
 const Explorer = lazy(() => import("../pages/Explorer"));
 const Robustness = lazy(() => import("../pages/Robustness"));
@@ -65,7 +67,8 @@ function Shell() {
         <ErrorBoundary resetKey={mainPath}>
           <Suspense fallback={<PageSkeleton />}>
             <Routes location={main}>
-              <Route path="/" element={<Verdict />} />
+              <Route path="/" element={<Landing />} />
+              <Route path="/verdict" element={<Verdict />} />
               
               <Route path="/explore/:date?" element={<Explorer />} />
               <Route path="/robustness" element={<Robustness />} />
@@ -95,10 +98,13 @@ const router = createHashRouter([{ path: "*", element: <Shell /> }]);
 
 export function App() {
   return (
-    <AppProvider fallback={(sources) => sources === null
-      ? <PageSkeleton />
-      : <div className={layout.page}><EmptyState title="No exported data yet">Run the pipeline, then <code>npm run data</code> in the dashboard folder.</EmptyState></div>}>
-      <RouterProvider router={router} />
-    </AppProvider>
+    <>
+      <BootScreen />
+      <AppProvider fallback={(sources) => sources === null
+        ? <PageSkeleton />
+        : <div className={layout.page}><EmptyState title="No exported data yet">Run the pipeline, then <code>npm run data</code> in the dashboard folder.</EmptyState></div>}>
+        <RouterProvider router={router} />
+      </AppProvider>
+    </>
   );
 }
