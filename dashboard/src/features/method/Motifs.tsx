@@ -56,14 +56,15 @@ export function MotifsPart() {
                 { key: "t", label: `Time to fit, ${int(bench.rows)} real windows`, values: [
                   { key: "e", label: `e-means, ${bench.e_means.epochs} passes`, v: bench.e_means.seconds, color: "var(--s-B)", text: `${bench.e_means.seconds.toFixed(2)} s` },
                   { key: "l", label: "Lloyd, 25 rounds", v: bench.lloyd_25_iter.seconds, color: "var(--ink-3)", text: `${bench.lloyd_25_iter.seconds.toFixed(2)} s` }] },
-                { key: "m", label: "Error on held-out windows (MSE)", values: [
+                { key: "m", label: "Error on a sample of the training windows (MSE)", values: [
                   { key: "e", label: "e-means", v: bench.e_means.test_mse, color: "var(--s-B)", text: bench.e_means.test_mse.toFixed(2) },
                   { key: "l", label: "Lloyd", v: bench.lloyd_25_iter.test_mse, color: "var(--ink-3)", text: bench.lloyd_25_iter.test_mse.toFixed(2) }] },
               ]} />
               <p className={l.prose}>
                 e-means took {num((bench.e_means.seconds / bench.lloyd_25_iter.seconds) * 100, 0)}% of Lloyd's time, with
                 {bench.e_means.test_mse > bench.lloyd_25_iter.test_mse ? " a slightly higher" : " no higher"} error. At this size that saves {num(Math.abs(bench.lloyd_25_iter.seconds - bench.e_means.seconds), 2)} seconds,
-                so the case for motifs rests on whether they improve the picks.
+                so the case for motifs rests on whether they improve the picks. The error is measured on 50,000 of the same windows both
+                methods were fitted on, so it is a training error, not a held-out one; it compares the two fits, not how well the shapes generalise.
               </p>
             </>
           ) : <p className={l.prose}>The speed check was run on the real data only.</p>}

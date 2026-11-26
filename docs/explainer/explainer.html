@@ -5086,11 +5086,11 @@ L 365.393086 173.444581
 <div>
 <h3>Speed check: e-means against Lloyd</h3>
 <table class="compact">
-  <tr><th>On 401,640 real windows</th><th class="r">Time</th><th class="r">Held-out MSE</th></tr>
+  <tr><th>On 401,640 real windows</th><th class="r">Time</th><th class="r">MSE, training sample</th></tr>
   <tr><td>e-means, 3 passes</td><td class="r">0.64 s</td><td class="r">41.113</td></tr>
   <tr><td>Lloyd k-means, 25 rounds</td><td class="r">1.31 s</td><td class="r">41.043</td></tr>
 </table>
-<p>e-means was about twice as fast with practically the same error. At this size the saving is under a second, so the case for motifs had to rest on whether they improve the picks. They did not.</p>
+<p>e-means was about twice as fast with practically the same error. The error is measured on 50,000 of the same windows both methods were fitted on, so it compares the two fits; it is not a held-out test of how well the shapes generalise. At this size the saving is under a second, so the case for motifs had to rest on whether they improve the picks. They did not.</p>
 </div>
 
 <h1 id="s26" data-key="holdout"><span class="num">26</span>The lock and the one-time holdout</h1>

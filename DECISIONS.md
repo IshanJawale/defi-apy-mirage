@@ -48,7 +48,7 @@ Every row order is fixed, category codes are ordered deterministically, and Ligh
 - Panel: 67,944 eligible (pool, date) rows over 55 decision dates (the first is 2022-04-01, 252 eligible pools).
 
 ## Phase 5: motif speed check (24 Nov 2026)
-From `data/work/frozen/motif_benchmark.json`, on the 401,640 real windows used for the holdout codebook: Lloyd k-means (faiss, 25 iterations) 1.31 s, held-out MSE 41.043; e-means (3 epochs) 0.64 s, held-out MSE 41.113. As the brief expected, at this scale the saving is about a second and e-means is not better on loss; the motif's contribution has to come from the feature, judged by the ablation. The ablation dropped the motifs (see `reports/selection.json`).
+From `data/work/frozen/motif_benchmark.json`, on the 401,640 real windows used for the holdout codebook: Lloyd k-means (faiss, 25 iterations) 1.31 s, MSE 41.043; e-means (3 epochs) 0.64 s, MSE 41.113. (Correction, 26 Nov 2026: this was first labelled held-out MSE, but `benchmark()` draws its 50,000 test windows from the same windows both methods are fitted on, so it is a training error on a sample. The comparison of the two fits stands; it says nothing about generalisation. `picker/motifs.py` was left unchanged because the lock pins its hash.) As the brief expected, at this scale the saving is about a second and e-means is not better on loss; the motif's contribution has to come from the feature, judged by the ablation. The ablation dropped the motifs (see `reports/selection.json`).
 
 ## Reproducibility across machines (24 Nov 2026)
 `run_all.py --check` was rerun on the Plaksha HPC (Linux, Python 3.13.5, node cn02, Slurm job 16769) with the same frozen files (SHA-256 identical) and the same package versions, pinned from the local environment.
