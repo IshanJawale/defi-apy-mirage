@@ -1,0 +1,12 @@
+{
+  "name": "deposit-picker-deck",
+  "private": true,
+  "description": "Builds the 12-minute presentation deck (deck.pptx) in the dashboard's design language",
+  "scripts": {
+    "build": "node build_deck.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^4.0.1",
+    "sharp": "^0.35.5"
+  }
+}

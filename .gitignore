@@ -13,3 +13,6 @@ dashboard/node_modules/
 dashboard/dist/
 dashboard/public/data/
 *.egg-info/
+
+presentation/node_modules/
+presentation/render/
