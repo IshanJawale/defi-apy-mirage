@@ -1,6 +1,8 @@
 # Picking Where to Deposit: 12-minute presentation plan
 
-Three speakers with **4 minutes each**: 15 slides, 5 per speaker. The scripts are about 520–550 words each, which takes about 4 minutes at a steady presenting pace (~135 words a minute). The ✂ lines are optional and buy back 20–40 seconds if needed.
+Three speakers with **4 minutes each**: 15 slides, 5 per speaker. Each script is about 504–514 words without its ✂ lines, about 3.7–3.8 minutes at a steady presenting pace (~135 words a minute). That leaves 15–25 seconds per speaker for clicks and handoffs, and live talks usually run slower than rehearsals. **The ✂ lines are cut by default**: say them only if a timed rehearsal comes in short.
+
+**Units, said the same way by everyone.** Every yield here is an APY, a yearly rate. "B paid 177.6%" means its picks earned at an annualised 177.6% over their 30 days. The B − A gap of **+5.57** is in **percentage points of APY**, averaged over the 22 months. It is *not* 5.57% extra return each month: one 30-day hold at +5.57 APY points is about +0.46% of the money.
 
 | Time | Speaker | Part | Slides |
 |---|---|---|---|
@@ -8,7 +10,7 @@ Three speakers with **4 minutes each**: 15 slides, 5 per speaker. The scripts ar
 | 4:00 – 8:00 | **Ishan** | The technical build | 6 – 10 |
 | 8:00 – 12:00 | **Sarthak** | The experiment and the results | 11 – 15 |
 
-**Timing checkpoints.** Parth hands over by **4:00**, Ishan by **8:00**. Sarthak should be on slide 14 (robustness) by **10:50**. If anyone runs long, the "cut if short on time" lines are marked ✂.
+**Timing checkpoints.** Parth hands over by **4:00**, Ishan by **8:00**. Sarthak should be on slide 14 (robustness) by **10:50**.
 
 Every number below comes from `reports/metrics.json`, `reports/selection.json`, `reports/sensitivity/*` and `data/frozen/MANIFEST.json` (holdout scored 24 Nov 2026, lock `8ee1021f…`). Please don't round them differently on the slides from how they're said.
 
@@ -22,11 +24,11 @@ Every number below comes from `reports/metrics.json`, `reports/selection.json`, 
 > Good morning. Imagine you run the treasury of a company that holds spare money in stablecoins, crypto dollars. There are about fifteen thousand places on the internet where you can deposit them and earn interest. You can only manage thirty. Which thirty do you pick? That is our project.
 
 ### Slide 2 · The decision (0:20 – 1:15)
-**On screen:** a simple diagram: *1st of the month → pick 30 eligible pools using only what is known that day → hold 30 days → judge by what they actually paid, and whether they collapsed.*
+**On screen:** a simple diagram: *1st of the month → pick 30 eligible pools using only what is known that day → hold 30 days → judge by what they actually paid, and whether they collapsed.* Optional: a 10-second screen recording of the dashboard's landing-page animation (`/`, "Replay"), which shows rule A and the model each picking 30 from a real month's pools.
 
-> Each of these places is a DeFi *pool*: a smart contract where people deposit money together, and every pool advertises a yearly rate, its APY. On the first of every month our treasury picks thirty pools and holds them for thirty days, and it may use only information published *before* that day.
+> Each of these places is a DeFi *pool*: a smart contract where people deposit money together, and every pool advertises a yearly rate, its APY. On the first of every month our treasury picks thirty pools and holds them for thirty days, using only information published *before* that day.
 >
-> A good decision has two parts. The pools should actually *pay* a high yield over those thirty days, the realised yield, not the advertised one. And they should not *collapse*: we define collapse as the money in the pool falling below half within the month, or the pool disappearing.
+> A good decision has two parts. The pools should actually *pay* a high yield over those thirty days, not just advertise one. And they should not *collapse*: the money in the pool falling below half within the month, or the pool disappearing.
 >
 > The obvious rule, and the one yield websites use, is to sort by advertised APY and take the top thirty. We call that **rule A**. Our question: can a model that reads the same public information more carefully pick a better thirty?
 
@@ -51,14 +53,14 @@ Every number below comes from `reports/metrics.json`, `reports/selection.json`, 
 ### Slide 5 · What we set out to test (3:25 – 4:00)
 **On screen:** three hypotheses as a checklist.
 1. The model's top 30 earns **more realised yield** than rule A.
-2. …with **no higher collapse rate**.
-3. …and it beats a strong simple rule, **R2**: the highest *base* APY among pools over $10M.
+2. …with a **lower collapse rate**, which is what its collapse penalty is for.
+3. …and it beats a strong simple rule, **R2**, on realised yield: the highest *base* APY among pools over $10M.
 
-> So we tested three things. Does a model beat rule A on what pools actually pay? Does it do that without taking more collapses? And does it beat a smart simple rule, R2, which just ignores the promotional part and sticks to big pools? If a one-line rule did as well, the model wouldn't be worth it.
+> So we tested three things. Does a model beat rule A on what pools actually pay? Do its picks collapse less often? And does it beat a smart simple rule, R2, which ignores the promotional part and sticks to big pools? If a one-line rule did as well, the model wouldn't be worth it.
 >
-> Ishan will show you how we built it, and how we made sure the test was honest.
+> Spoiler: two of the three held, modestly, and the one that failed is the most interesting. Ishan will show you how we built it, and how we kept the test honest.
 
-*Word count ≈ 545 (≈ 500 without the ✂ lines).*
+*Word count ≈ 504 without the ✂ lines (≈ 3.7 min), 548 with them.*
 
 ---
 
@@ -67,54 +69,54 @@ Every number below comes from `reports/metrics.json`, `reports/selection.json`, 
 ### Slide 6 · The data (4:00 – 4:50)
 **On screen:** pipeline strip *Fetch → Freeze → Panel → Models → Choose on 2024 → Lock → Score once*. Data box: **14,920 pools listed · 7,483,317 daily rows · Feb 2022 – Nov 2026**.
 
-> Thanks, Parth. Everything comes from DefiLlama's free public yields API. We downloaded the daily history of *every* listed pool, not just today's big ones, because small pools are the ones that collapse. That is **14,920** pools and **7.48 million** daily rows, from February 2022 to November 2026.
+> Thanks, Parth. Everything comes from DefiLlama's free public yields API. We took the daily history of *every* listed pool, not just today's big ones, because small pools are the ones that collapse. That is **14,920** pools and **7.48 million** daily rows, from February 2022 to November 2026.
 >
-> DefiLlama's data changes daily, so we **froze** it: two Parquet files with SHA-256 fingerprints, and every later step reads only those. One important detail: the pool list also carries "as of today" statistics, today's APY and today's TVL. Using those to judge a decision made in 2025 would leak the future, so they are thrown away at load.
+> We **froze** it into two Parquet files with SHA-256 fingerprints, and every later step reads only those. The list's "as of today" statistics, like today's APY, would leak the future into a 2025 decision, so they are dropped at load.
 
 ### Slide 7 · The panel: features and outcomes (4:50 – 5:50)
 **On screen:** one row of the panel, split down the middle: *features (before t)* | *outcomes (after t)*. Below it: **55 decision dates · 67,944 eligible pool-months**.
 
-> From that we build a **panel**: one row per eligible pool per month, **67,944** rows over **55** monthly decision dates. Eligible means at least a million dollars in the pool, a recent data point, and thirty days of history.
+> We build a **panel**: one row per eligible pool per month, **67,944** rows over **55** monthly decision dates. Eligible means at least a million dollars in the pool and thirty days of history.
 >
 > Each row has **22 features**, all from days *before* the decision date: today's APY and its base/reward split, recent averages, volatility and trend, age, size and money flows, chain and project, plus the pool's *percentile among that day's pools*, because what counts as a high rate changes from year to year.
 >
-> And each row has three **outcomes**, measured after the date: the realised yield over thirty days, whether it collapsed, and whether it was "good", meaning above that month's median and not collapsed. A dead pool earns zero for its dead days. Daily APYs are capped at 1,000%, because some pools report a million percent.
+> And three **outcomes**, measured after the date: the realised yield over thirty days, whether it collapsed, and whether it was "good": above that month's median and not collapsed. A dead pool earns zero for its dead days, and daily APYs are capped at 1,000%, because some pools report a million percent.
 
 ### Slide 8 · The models (5:50 – 6:50)
 **On screen:** `score = ŷ − λ · p̂`, with ŷ = LightGBM (Huber) predicted yield and p̂ = LightGBM collapse probability. A small table of the six approaches: A, R1, R2, **B**, C, B lin.
 
 > Model B is two LightGBM gradient-boosting models: one predicts the yield a pool will actually pay, with a Huber loss so a few crazy pools can't dominate, and one predicts the probability it collapses. B ranks by **predicted yield minus λ times collapse probability**. λ is the price of a collapse in APY points: a visible dial between yield and safety.
 >
-> We compare it with five others: A; R1, the largest pools; R2, the base-rate rule; C, which is B capped at three pools per project for diversification; and B-lin, the same score from simple linear models, to check whether the complex model earns its keep.
+> Five others compete: A; R1, the largest pools; R2, the base-rate rule; C, B with at most three pools per project; and B-lin, the same two predictions from simple linear models, to check whether the trees earn their keep. Its λ, also chosen on 2024, came out at **zero**: it ranks by predicted yield alone.
 >
-> ✂ We also tried **motifs**: clustering every pool's last thirty days into 64 recurring shapes with e-means, like "spike then decay", as extra features.
+> We also tried **motifs**: each pool's last thirty days matched, with e-means clustering, to one of 64 recurring shapes like "spike then decay".
 
 ### Slide 9 · Keeping the test honest (6:50 – 7:40)
 **On screen:** a timeline bar: *training → 2024 validation (all choices) → Jan 2025 – Oct 2026 holdout (scored once)*. Badges: *purged folds · lock (SHA-256) · 25 tests*.
 
-> Backtests usually fool people through leakage, so most of the engineering went here. Every choice was made on the **twelve months of 2024 only**, in four quarterly folds, and each fold trains only on months whose thirty-day outcome had already closed. That is the *purge*. That chose λ = **40**, the tree sizes, and it **dropped the motifs**: with them, 314 good picks out of 360; without, 318.
+> Most of the engineering went into preventing leakage. Every choice was made on the **twelve months of 2024 only**, in four quarterly folds, each training only on months whose thirty-day outcome had already closed. That is the *purge*. It chose λ = **40**, the tree sizes, and it **dropped the motifs**: 314 good picks out of 360 with them, 318 without.
 >
-> Then we wrote a **lock**, like pre-registration in science: the config, every choice, and fingerprints of the data and the code. The holdout, **22 months from January 2025 to October 2026**, refuses to run without it and was scored exactly once. Twenty-five automated tests guard this. One of them scrambles all future data and proves every feature stays bit-identical.
+> Then we wrote a **lock**, like pre-registration in science: the config, every choice, and fingerprints of the data and the code. The holdout, **22 months from January 2025 to October 2026**, refuses to run without it and was scored exactly once. Twenty-five automated tests guard this; one scrambles all future data and proves every feature stays bit-identical.
 
 ### Slide 10 · Reproducible, and explorable (7:40 – 8:00)
 **On screen:** a screenshot of the dashboard Explorer (the 3D cloud), plus `python run_all.py --check  →  ~2 minutes, no network`.
 
-> The whole result rebuilds from the frozen files in about two minutes, with no network. And we built a dashboard where you can open any month, see every pool in 3D, and see what each method picked. Sarthak will now tell you what happened.
+> Everything rebuilds from the frozen files in about two minutes, offline, and the dashboard lets you open any month and see every pool, and every pick, in 3D. Sarthak will now tell you what happened.
 
-*Word count ≈ 550 (≈ 525 without the ✂ lines).*
+*Word count ≈ 514 (≈ 3.8 min); no ✂ lines left: the motifs line is needed for slide 9.*
 
 ---
 
 ## Part 3 · Sarthak: the experiment and the results (8:00 – 12:00)
 
 ### Slide 11 · The headline (8:00 – 9:00)
-**On screen:** `reports/figures/fig1_monthly_yield.png` (or the dashboard Verdict chart). Three big numbers: **B 177.6%** · **A 172.0%** · **+5.57 pts / month (95% CI +2.89 to +8.51)**.
+**On screen:** `reports/figures/fig1_monthly_yield.png` (or the dashboard Verdict chart). Three big numbers: **B 177.6% APY** · **A 172.0% APY** · **+5.57 APY points (95% CI +2.89 to +8.51)**.
 
-> Thanks, Ishan. Over the twenty-two held-out months, the model's thirty picks paid **177.6%** a year, against **172.0%** for rule A. That is **5.57 points a month** more.
+> Thanks, Ishan. Over the twenty-two held-out months, the model's thirty picks paid an average APY of **177.6%**, against **172.0%** for rule A: **5.57 percentage points** higher, averaged over the months.
 >
-> Is it luck? The thirty pools in a month share the same market, so the real unit is the month: twenty-two observations. We compare A and B within each month, which cancels the market's shared move, and bootstrap those twenty-two differences. The 95% interval is **+2.89 to +8.51**, entirely above zero. B won **17 of 22 months**, the Wilcoxon p-value is **0.0003**, and it held in **both years**: +5.63 in 2025 and +5.50 in 2026. On 2024, where every choice was made, the gap was +4.65, so the holdout confirms validation rather than contradicting it.
+> Is it luck? The thirty pools in a month share the same market, so the real unit is the month: twenty-two observations. We compare A and B within each month, which cancels the market's shared move, and bootstrap those twenty-two differences. The 95% interval is **+2.89 to +8.51**, entirely above zero. B won **17 of 22 months**, with a Wilcoxon p-value of **0.0003**. And on 2024, where every choice was made, the gap was **+4.65**, so the holdout confirms validation rather than contradicting it.
 >
-> And the losses were small. B trailed A in only five months, the worst by **1.3 points**, while its best month, June 2026, was **23.7 points** ahead.
+> ✂ B trailed A in only five months, the worst by 1.3 points, while its best month, June 2026, was 23.7 points ahead.
 
 ### Slide 12 · How it wins (9:00 – 9:50)
 **On screen:** `docs/explainer/figures/promised.svg` and `reports/figures/fig7_swaps.png`. Numbers: *A kept 75% of its headline, B 83%, R2 94%*. *Dropped from A: 72.8% · Added by B: 95.5%.*
@@ -126,11 +128,11 @@ Every number below comes from `reports/metrics.json`, `reports/selection.json`, 
 ### Slide 13 · What did *not* work (9:50 – 10:50)
 **On screen:** `reports/figures/fig2_summary.png` (yield and collapse share for all six approaches). Four short lines, each with a ✗ or ✓.
 
-> Now the honest part. Our second hypothesis **failed**: B is *not safer*. **17.4%** of its picks collapsed against **17.1%** for A. The gain came from yield, not from avoiding disasters.
+> Now the honest part. Our second hypothesis **failed**: B is *not safer*. **17.4%** of its picks collapsed against **17.1%** for A, practically the same. The gain came from yield, not from avoiding disasters.
 >
-> Second, the fancy model wasn't needed. The simple linear version, B-lin, did slightly *better*: **179.5%**, **+7.46** points against A. The value is in the features, not in the trees. The motifs didn't help either, which is why we dropped them.
+> Second, the fancy model wasn't needed. The linear version, B-lin, did slightly *better*: **179.5%**, **+7.46** points against A. And remember its λ was zero: it ignored collapse risk completely, and its picks still collapsed exactly as often as B's, **17.4%**. So B's collapse penalty bought no safety; the value is in the yield features, not in the trees or the penalty.
 >
-> Third, R2. In yield, B crushed it: R2 paid only **40.0%**. But R2's picks collapsed just **8.0%** of the time. That's the risk premium from the theory: B earns more because it takes more risk. And diversification, approach C, cut collapses to **13.8%**, but cost about **14 points** of yield.
+> Third, R2. In yield, B crushed it: R2 paid only **40.0%**. But R2's picks collapsed just **8.0%** of the time. That is consistent with the risk premium from the theory: B's extra yield comes with more risk. And diversification, approach C, cut collapses to **13.8%**, but cost about **14 points** of yield.
 
 ### Slide 14 · Does it survive other choices? (10:50 – 11:30)
 **On screen:** `reports/figures/fig9_sensitivity.png`. Two lines: *Only pools ≥ $10M: **+0.89** (CI +0.01 to +1.83)* · *No APY cap: +65.85, CI +3.78 to +183.9 (noise)*.
@@ -142,14 +144,17 @@ Every number below comes from `reports/metrics.json`, `reports/selection.json`, 
 
 > So: headline rates overstate what pools pay. A model that reads a pool's history beats the naive rule, reliably but modestly, through yield, not safety, and a simple model is enough. The limits: our data mostly misses pools that died before the snapshot, so collapse rates are lower bounds; APY isn't total return; and the edge is mainly in small pools. The real test is a live ledger going forward. Thank you, and we're happy to take questions.
 
-*Word count ≈ 520.*
+*Word count ≈ 508 without the ✂ line (≈ 3.8 min), 531 with it.*
 
 ---
 
 ## Slides and visuals checklist
 
+**The deck is built:** `presentation/deck.pptx`, 15 slides in the dashboard's design language, with each speaker's script from this file in the speaker notes. Its charts are native PowerPoint charts drawn from the pipeline's files, not the images below, so they can be edited in place. To rebuild it after the pipeline or this script changes: `.venv/Scripts/python presentation/deck_data.py`, then `cd presentation`, `npm install` and `npm run build`. The table lists the original figures, in case anyone wants them for a handout.
+
 | Slide | Visual | Where it is |
 |---|---|---|
+| 2 | (optional) A and B each picking 30 from a real month | screen-record the dashboard landing page (`/`), then press "Replay" |
 | 4 | Advertised vs paid by APY percentile | `docs/explainer/figures/rtm.svg` (also in the PDF, Chapter 11) |
 | 6 | Pipeline strip | draw in the slide tool, or screenshot the dashboard *Method → Pipeline* |
 | 9 | Train / validate / holdout timeline | `docs/explainer/figures/timeline.svg` |
@@ -159,7 +164,7 @@ Every number below comes from `reports/metrics.json`, `reports/selection.json`, 
 | 13 | All approaches: yield and collapse | `docs/explainer/figures/summary.svg` or `reports/figures/fig2_summary.png` |
 | 14 | Sensitivity runs | `reports/figures/fig9_sensitivity.png`, `docs/explainer/figures/forest.svg` |
 
-Keep the colours consistent across slides: **B pink, A deep teal, R2 mustard**, as in the dashboard and the PDF.
+The deck uses the dashboard's colours: **B pink, A ink (white on dark slides), R2 blue**, C pale pink, R1 grey, B lin deep rose. The PDF's figures (`docs/explainer/figures/`) still use the older palette (A deep teal, R2 mustard), so if you paste one of them into a slide, say so rather than recolouring it.
 
 ---
 
@@ -172,8 +177,10 @@ Keep the colours consistent across slides: **B pink, A deep teal, R2 mustard**, 
 | How do you know there's no look-ahead? | Ishan | Features use only days before t; a test scrambles all future data and checks every feature is bit-identical; snapshot fields are dropped; folds are purged; the holdout ran once under a lock. |
 | Why λ = 40, the edge of the grid? | Ishan | It won on 2024 Precision@30 (318/360). A wider grid keeps raising Precision while yield falls, because "good" only needs the median yield, so we kept the brief's grid; a second criterion (max yield with collapse ≤ A's) also picks 40. |
 | Why did motifs get dropped? | Ishan | The pre-set ablation on 2024: 314 vs 318 good picks out of 360, within the noise (a different machine moved results by about one pick). |
-| Is +5.57 points meaningful? | Sarthak | Per 30-day hold it's ~0.46% of the money, about $4,600 a month per $1M, *if* it could be deployed at that scale, which the $10M run says it mostly can't. |
+| Is +5.57 points meaningful? | Sarthak | It's 5.57 percentage points of APY. Per 30-day hold that's ~0.46% of the money, about $4,600 a month per $1M, *if* it could be deployed at that scale, which the $10M run says it mostly can't. |
+| Did it hold over time, and how bad were the losing months? | Sarthak | Both years: +5.63 in 2025, +5.50 in 2026. B trailed A in 5 of 22 months, the worst by 1.3 points; its best month, June 2026, was 23.7 points ahead. |
 | Why did the linear model do better? | Sarthak | The signal is in the features (recent averages, volatility, trend, size, ranks); a weighted sum captures it. The intervals overlap, so call them equal. |
+| Why is B-lin's λ zero? | Ishan | Same procedure as B's λ = 40, on 2024: the linear model's Precision@30 was highest at λ = 0 (86.1%, tied with λ = 5), so the lock fixed λ = 0. Its holdout collapse share (17.4%) matched B's anyway. |
 | Would you invest with this? | Sarthak | Not as-is: survivorship bias makes collapse rates lower bounds, APY ignores price risk, and the edge shrinks in pools large enough to use. A live paper-trading ledger is the next step. |
 | How many observations? | Sarthak | 22 months, not 660 picks, because the 30 pools in a month share one market. That's why we bootstrap months. |
 
@@ -189,8 +196,8 @@ Keep the colours consistent across slides: **B pink, A deep teal, R2 mustard**, 
 | Holdout | Jan 2025 – Oct 2026, 22 months, scored once (lock `8ee1021f…`) |
 | B / A / B lin / C / R2 / R1 realised APY (top 30) | 177.6% / 172.0% / 179.5% / 158.3% / 40.0% / 2.3% |
 | Collapse share B / A / C / R2 | 17.4% / 17.1% / 13.8% / 8.0% |
-| B − A | +5.57 [+2.89, +8.51], 17 of 22 months, p = 0.0003 |
-| B lin − A | +7.46 [+4.89, +10.24], 20 of 22 months |
+| B − A (APY points) | +5.57 [+2.89, +8.51], 17 of 22 months, p = 0.0003; 2025 +5.63, 2026 +5.50 |
+| B lin − A | +7.46 [+4.89, +10.24], 20 of 22 months; B lin λ = 0 (B λ = 40) |
 | B − R2 | +137.6 [+116.8, +159.6] |
 | C − A | −13.71 [−22.60, −5.69] |
 | Advertised → paid (kept) | A 230.9 → 172.0 (75%) · B 213.0 → 177.6 (83%) · R2 42.4 → 40.0 (94%) |

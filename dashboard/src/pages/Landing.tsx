@@ -96,9 +96,9 @@ function Body({ idx, met, last, eligible }: { idx: Index; met: Metrics | null; l
         <section className={s.result} aria-labelledby="r-h">
           <div className={s.resultIn}>
             <span className={s.resultLabel}>The result, B − A</span>
-            <h2 id="r-h" className={s.big}>{pts(g.mean, 1)} Points A Month.<br />B Won {g.months_won} Of {g.months}.</h2>
+            <h2 id="r-h" className={s.big}>{pts(g.mean, 1)} APY Points.<br />B Won {g.months_won} Of {g.months} Months.</h2>
             <div className={s.resultFoot}>
-              <p>Mean monthly gap {pts(g.mean, 2)} APY points, 95% interval {pts(g.ci95[0], 2)} to {pts(g.ci95[1], 2)}{g.wilcoxon_p != null ? `, Wilcoxon p = ${g.wilcoxon_p.toPrecision(2)}` : ""}.</p>
+              <p>B's picks paid {Math.abs(g.mean).toFixed(2)} percentage points {g.mean >= 0 ? "more" : "less"} APY than A's, averaged over the months: about {Math.abs(g.mean * 30 / 365).toFixed(2)}% of the money per 30-day hold. 95% interval {pts(g.ci95[0], 2)} to {pts(g.ci95[1], 2)}{g.wilcoxon_p != null ? `, Wilcoxon p = ${g.wilcoxon_p.toPrecision(2)}` : ""}.</p>
               <p>{safer ? `B's picks also collapsed less often (${pct(B.collapse_share, 1)} against ${pct(A.collapse_share, 1)}).` : `B is not safer: its picks collapsed ${pct(B.collapse_share, 1)} of the time against ${pct(A.collapse_share, 1)} for A. The gain is in yield, not in risk.`}</p>
               <Link to="/verdict" viewTransition className={s.ctaLight}>See the full verdict</Link>
             </div>
@@ -192,10 +192,10 @@ function Desktop({ idx, met, last, eligible, k, sk }: {
         </div>
       </DeskWindow>
       <DeskWindow title="Rule A" at={[64, 40]} width="31%">
-        <div className={s.stat}><span className={s.statKey}>Top {k} by headline APY</span><b>{sk.A ? apy(sk.A.mean_yield) : "Sealed"}</b><span className={s.statFoot}>paid a month, on average</span></div>
+        <div className={s.stat}><span className={s.statKey}>Top {k} by headline APY</span><b>{sk.A ? apy(sk.A.mean_yield) : "Sealed"}</b><span className={s.statFoot}>average APY paid over the 30 days</span></div>
       </DeskWindow>
       <DeskWindow title="Model B" at={[69, 214]} width="28%" className={s.pinkWin}>
-        <div className={s.stat}><span className={s.statKey}>Predicted yield, net of risk</span><b>{sk.B ? apy(sk.B.mean_yield) : "Sealed"}</b><span className={s.statFoot}>paid a month, on average</span></div>
+        <div className={s.stat}><span className={s.statKey}>Predicted yield, net of risk</span><b>{sk.B ? apy(sk.B.mean_yield) : "Sealed"}</b><span className={s.statFoot}>average APY paid over the 30 days</span></div>
       </DeskWindow>
       <DeskWindow title="Holdout Lock" at={[63, 392]} width="30%">
         <div className={s.lock}>

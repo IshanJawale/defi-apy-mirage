@@ -43,15 +43,15 @@ function Scored({ met }: { met: Metrics }) {
   return (
     <div className={l.page}>
       <header className={v.hero}>
-        <h1 className={v.display} aria-label={`B paid ${apy(sk.B?.mean_yield)} a month on average; A paid ${apy(sk.A?.mean_yield)}.`}>
+        <h1 className={v.display} aria-label={`B paid an average APY of ${apy(sk.B?.mean_yield)}; A paid ${apy(sk.A?.mean_yield)}.`}>
           <span className={v.line}><span className={`${v.chip} ${v.chipB}`} aria-hidden>B</span>Paid {apy(sk.B?.mean_yield)}</span>
           <span className={v.line}><span className={`${v.chip} ${v.chipA}`} aria-hidden>A</span>Paid {apy(sk.A?.mean_yield)}</span>
         </h1>
         <div className={v.aside}>
           <span className={v.label}>Verdict, {months.length} held-out months, {month(months[0])} to {month(last)}</span>
           <p className={v.claim}>
-            Picking {k} pools a month by predicted yield net of collapse risk (B) paid <strong>{Math.abs(g.mean).toFixed(1)} points</strong> a
-            month {g.mean >= 0 ? "more" : "less"} than taking the highest advertised APYs (A).
+            Picking {k} pools a month by predicted yield net of collapse risk (B) paid <strong>{Math.abs(g.mean).toFixed(1)} percentage points</strong> of
+            APY {g.mean >= 0 ? "more" : "less"} than taking the highest advertised APYs (A), averaged over the months.
           </p>
           <p className={v.verdictLine}>
             <Tag tone={vA.tone === "up" ? "up" : vA.tone === "down" ? "down" : undefined}>{vA.title}</Tag>
