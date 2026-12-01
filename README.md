@@ -1,5 +1,7 @@
 # Picking Where to Deposit
 
+**Dataset:** [`data/frozen/`](https://github.com/IshanJawale/defi-apy-mirage/tree/main/data/frozen) (two Parquet files and their manifest; [what is in them](#the-dataset)). Source: DefiLlama yields API, [`yields.llama.fi/pools`](https://yields.llama.fi/pools) and `https://yields.llama.fi/chart/<pool_id>`.
+
 Ranking DeFi yield pools for a treasury that can fund only K = 30 of them. Team project, *Machine Learning for Business Analytics*, Plaksha MS-AI, Monsoon 2026.
 
 On the 1st of each month the treasury picks 30 pools to hold for 30 days, using only what was published before that day. We compare the naive rule (top 30 by headline APY) with a model that predicts realised yield and collapse risk, on 22 held-out months (Jan 2025 – Oct 2026), judged only by what the pools actually paid.
