@@ -1,4 +1,6 @@
 data/raw/
+# CSV copies of the frozen Parquet files: too large for GitHub, and the pipeline reads only the Parquet.
+data/frozen/*.csv
 data/work/
 data/synthetic/
 reports/synthetic/

@@ -32,13 +32,20 @@ On macOS, if `import lightgbm` fails with a libomp error, run `brew install libo
 ### 2. Reproduce the results (about 2 minutes, no network)
 
 ```bash
-python run_all.py --check
+python reproduce.py
 ```
 
-This runs the 25 tests, then rebuilds the panel, the motifs and the 2024 validation from `data/frozen/`, checks the lock,
-scores the holdout with the locked choices, runs the two sensitivity variants and draws the figures into `reports/`.
-The results are identical to the committed ones apart from the run timestamps (checked from a fresh clone). On Windows,
-git may list the regenerated CSV tables as modified; that is line endings only.
+This is the one script to run. It calls `run_all.py --check` (the 25 tests; then the panel, the motifs and the 2024
+validation from `data/frozen/`, the lock check, the holdout with the locked choices, the two sensitivity variants and
+the figures), times e-means against Lloyd's k-means, and then **prints the principal results of the presentation**,
+labelled with the slide numbers of `presentation/deck.pdf`. It also writes the two shortlists with pool names to
+`reports/tables/shortlists_A_vs_B.csv` (top 30 of A and B, every holdout month) and the data behind slide 4 to
+`reports/tables/rtm_by_apy_percentile.csv`. `python reproduce.py --report-only` prints the results of an earlier run
+again without recomputing.
+
+The results are identical to the committed ones apart from the run timestamps (checked from a fresh clone on the
+machine that produced them; see *About the lock and reproducibility* for other machines). The e-means timings in
+seconds depend on the machine. On Windows, git may list the regenerated CSV tables as modified; that is line endings only.
 
 Tests alone: `python -m pytest`.
 
@@ -97,9 +104,32 @@ and changed no selection decision (see DECISIONS.md, Reproducibility across mach
 Free and keyless. Fetched on **24 Nov 2026** (14,920 pools listed, 14,916 with history, 7,483,317 daily rows,
 2022-02-11 to 2026-11-24). Fetch time, URL, row counts and SHA-256 hashes are in `data/frozen/MANIFEST.json`. Every as-of-today field in `/pools` (`tvlUsd`, `apy`, `apyPct*`, `mu`, `sigma`, `predictions`, `count`, `apyMean30d`, volumes) is dropped at load.
 
+## The dataset
+
+The submitted dataset is `data/frozen/` (in this repository, about 84 MB). Column types and keys are in `contracts/*.json`.
+
+| File | One row is | Columns |
+|---|---|---|
+| `pool_daily.parquet` | one pool on one UTC date (7,483,317 rows) | `pool_id`, `date`, `tvl_usd`, `apy`, `apy_base`, `apy_reward` (APYs in %) |
+| `pool_meta.parquet` | one pool (14,916 rows) | `pool_id`, `chain`, `project`, `symbol`, `stablecoin`, `exposure`, `il_risk`, `underlying_tokens`, `pool_meta`, `first_seen`, `last_seen`, `n_points` |
+| `MANIFEST.json` | the fetch record | source URL, fetch time, row counts, SHA-256 of both files |
+
+To read them: `polars.read_parquet("data/frozen/pool_daily.parquet")` (or pandas with pyarrow).
+
+**One observation of the model** is one (pool, decision date) pair: 67,944 of them over 55 monthly decision dates. The
+pipeline builds them into `data/work/frozen/panel.parquet`. A pool is eligible on date *t* with at least $1M TVL and
+30 days of history. The 22 features use only days before *t*. The three observed outcomes use days *t* to *t* + 29:
+
+| Outcome | Definition | Used for |
+|---|---|---|
+| `y_yield` | mean daily APY paid over the 30 days (a pool that has ended earns 0) | the yield every list is judged by; B's regression target |
+| `y_collapse` | TVL falls below half its value at *t*, or the history ends, within the 30 days | collapse share; B's classifier target |
+| `y_good` | `y_yield` at or above that date's eligible median, and no collapse | Precision@K; the choice of λ on 2024 |
+
 ## Layout
 
 ```
+reproduce.py           the submitted script: runs everything, prints the presented results
 picker/fetch.py      download (rate-limited, resumable)        picker/model.py     B: LightGBM + collapse penalty, linear variant
 picker/freeze.py     raw JSON -> Parquet + manifest            picker/rules.py     A, R1, R2, and C's diversification
 picker/panel.py      features (< t) and outcomes (>= t)        picker/evaluate.py  validation, lock, one-time holdout
@@ -169,6 +199,8 @@ from any folder.
 | `reports/metrics.json` | the holdout result: summary per approach and K, paired gaps with bootstrap 95% intervals and Wilcoxon p, by year, composition, swaps |
 | `reports/sensitivity/<name>/metrics.json` | the same, with no APY cap, and with only pools of TVL ≥ $10M (capacity) |
 | `reports/tables/` | monthly metrics, shortlists, predictions, Jaccard, dropped/added pools, B under every λ |
+| `reports/tables/shortlists_A_vs_B.csv` | the two shortlists, readable: rank, chain, project, symbol, advertised and realised APY, collapsed (written by `reproduce.py`) |
+| `reports/tables/rtm_by_apy_percentile.csv` | advertised vs paid by APY percentile, slide 4 (written by `reproduce.py`) |
 | `reports/figures/` | fig1 monthly yield · fig2 summary · fig3 B − A gap · fig4 K · fig5 composition · fig6 overlap · fig7 swaps · fig8 motifs · fig9 sensitivity |
 
 ## Approaches (K = 10, 30, 50)
