@@ -10,7 +10,9 @@ import csv
 import json
 from pathlib import Path
 
+import numpy as np
 import polars as pl
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 REP = ROOT / "reports"
@@ -68,6 +70,26 @@ def main() -> None:
     }
     full = pl.read_parquet(ROOT / "data" / "work" / "frozen" / "panel.parquet")
     out["panel"] = {"rows": full.height, "dates": full["decision_date"].n_unique()}
+
+    # LightGBM: the fixed settings from the config and what the 2024 folds chose (selection.json)
+    cfg = yaml.safe_load((ROOT / "config" / "default.yaml").read_text())
+    chosen = sel["feature_sets"][sel["chosen_feature_set"]]
+    out["lgbm"] = {"n_estimators": cfg["model"]["n_estimators"], "learning_rate": cfg["model"]["learning_rate"],
+                   "huber_alpha": cfg["model"]["huber_alpha"], "grid": cfg["model"]["grid"],
+                   "regressor": chosen["regressor"], "classifier": chosen["classifier"],
+                   "spearman_linear": sel["linear"]["spearman"]}
+
+    # e-means motifs: the holdout codebook's centres, and the shapes least and most often followed by a collapse
+    work = ROOT / "data" / "work" / "frozen"
+    cents = np.load(work / "motif_centroids_ho.npy")
+    prof = pl.read_csv(work / "motif_profile_ho.csv").sort("collapse_rate")
+    info = json.loads((work / "motifs_info.json").read_text())
+    bench = json.loads((work / "motif_benchmark.json").read_text())
+    lo, hi = prof.row(0, named=True), prof.row(-1, named=True)
+    out["motifs"] = {"k": cfg["motifs"]["k"], "window": cfg["motifs"]["window_days"], "epochs": cfg["motifs"]["nepochs"],
+                     "info": info, "bench": bench,
+                     "lo": {"id": lo["motif_id"], "collapse": lo["collapse_rate"], "rows": lo["rows"], "shape": cents[lo["motif_id"]].tolist()},
+                     "hi": {"id": hi["motif_id"], "collapse": hi["collapse_rate"], "rows": hi["rows"], "shape": cents[hi["motif_id"]].tolist()}}
     (Path(__file__).parent / "deck_data.json").write_text(json.dumps(out, indent=1))
     print("wrote presentation/deck_data.json:", {kk: (v if not isinstance(v, (list, dict)) else "…") for kk, v in out.items()})
 

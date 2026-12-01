@@ -1,4 +1,4 @@
-/* Builds presentation/deck.pptx: the 12-minute talk (PRESENTATION.md) in the dashboard's design language.
+/* Builds presentation/deck.pptx (17 slides): the 12-minute talk (PRESENTATION.md) in the dashboard's design language.
  *
  *   1. .venv/Scripts/python presentation/deck_data.py   -> deck_data.json (every number, copied from reports/)
  *   2. (optional) refresh assets/*.png from the dashboard: see the note at the bottom of this file
@@ -15,7 +15,7 @@ const sharp = require("sharp");
 
 const D = require("./deck_data.json");
 const ROOT = path.resolve(__dirname, "..");
-const OUT = path.join(__dirname, "deck.pptx");
+const OUT = process.env.DECK_OUT || path.join(__dirname, "deck.pptx");
 
 /* ---------------------------------------------------------------- tokens */
 const C = {
@@ -136,10 +136,10 @@ function notesBySlide() {
   const parts = md.split(/\n### Slide /).slice(1);
   for (const p of parts) {
     const n = parseInt(p, 10);
-    const head = p.split("\n")[0].replace(/^\d+\s*·\s*/, "");
+    const head = p.split("\n")[0].replace(/^\d+\s*·\s*/, "").replace(/\*/g, "");
     const said = p.split("\n").filter((l) => l.startsWith(">")).map((l) => l.replace(/^>\s?/, "").replace(/^✂\s*/, "[Optional] ").replace(/\*\*/g, "").replace(/\*/g, ""))
       .filter((l) => l.trim()).join("\n\n");
-    const who = n <= 5 ? "Parth" : n <= 10 ? "Ishan" : "Sarthak";
+    const who = n <= 5 ? "Parth" : n <= 12 ? "Ishan" : "Sarthak";
     out[n] = `${who}, ${head}\n\n${said}`;
   }
   return out;
@@ -361,8 +361,7 @@ async function build() {
       s.addText(t, tb({ x: b.x + 0.7, y, w: b.w - 0.7, h: 0.32, fontSize: 15, color: C.white, bold: true }));
       s.addText(d, tb({ x: b.x + 0.7, y: y + 0.34, w: b.w - 0.7, h: 0.5, fontSize: 12, color: C.dim, valign: "top" }));
     });
-    s.addText("Also tried: motifs, each pool's last 30 days matched by e-means to one of 64 recurring shapes, like \"spike then decay\".",
-      tb({ x: b.x, y: b.y + b.h - 0.62, w: b.w, h: 0.6, fontFace: MONO, fontSize: 10, color: C.dim, valign: "bottom" }));
+    s.addText("Next: how LightGBM makes ŷ and P, and the motifs we tried.", tb({ x: b.x, y: b.y + b.h - 0.4, w: b.w, h: 0.38, fontFace: MONO, fontSize: 10, color: C.dim, valign: "bottom" }));
     const order = ["A", "R1", "R2", "B", "C", "B_lin"];
     const how = { A: "the 30 highest advertised APYs", R1: "the 30 largest pools by TVL", R2: "highest base APY among pools ≥ $10M", B: "ŷ − λ·P(collapse), LightGBM, λ = 40",
       C: "B, at most 3 pools per project", B_lin: "linear models; its λ came out 0, so yield alone" };
@@ -376,9 +375,104 @@ async function build() {
     });
   }
 
-  /* ---------------------------------------------------------------- 9. keeping the test honest */
+
+  /* ---------------------------------------------------------------- 9. LightGBM */
   {
-    const s = slide("WTD Light", P2, 9, "Keeping the test honest", "Every Choice Made On 2024, Then Locked");
+    const s = slide("WTD Light", P2, 9, "LightGBM: how B predicts", "300 Small Trees, Each Correcting The Ones Before");
+    const L = D.lgbm;
+    const b = windowBox(s, { x: M, y: 1.85, w: 6.1, h: 2.8, title: "Gradient boosting", meta: "picker/model.py", body: C.paper });
+    // a three-level decision tree drawn as square nodes, the site's pixel language
+    const tree = (x, y, w, col) => {
+      const n = (cx, cy) => s.addShape("rect", { x: cx - 0.07, y: cy - 0.07, w: 0.14, h: 0.14, fill: { color: col }, line: { type: "none" } });
+      const e = (x1, y1, x2, y2) => s.addShape("line", { x: Math.min(x1, x2), y: y1, w: Math.abs(x2 - x1), h: y2 - y1, flipH: x2 < x1, line: { color: col, width: 1 } });
+      const r = [x + w / 2, y], l1 = [x + w * 0.25, y + 0.32], r1 = [x + w * 0.75, y + 0.32], l2 = [x + w * 0.08, y + 0.64], l3 = [x + w * 0.42, y + 0.64];
+      e(...r, ...l1); e(...r, ...r1); e(...l1, ...l2); e(...l1, ...l3);
+      for (const pt of [r, l1, r1, l2, l3]) n(...pt);
+    };
+    const tw = 0.95, names = ["tree 1", "tree 2", "tree 3", `tree ${L.n_estimators}`];
+    [0, 1, 2, 3].forEach((i) => {
+      const x = b.x + 0.05 + i * 1.42 + (i === 3 ? 0.18 : 0);
+      tree(x, b.y + 0.15, tw, i === 3 ? C.pinkS : C.ink);
+      s.addText(names[i], tb({ x, y: b.y + 0.92, w: tw, h: 0.24, fontFace: MONO, fontSize: 10, color: C.ink2, align: "center" }));
+      if (i < 3) s.addText(i === 2 ? "+ … +" : "+", tb({ x: x + tw, y: b.y + 0.3, w: i === 2 ? 0.65 : 0.47, h: 0.4, fontFace: MONO, fontSize: 14, color: C.ink3, align: "center", valign: "middle" }));
+    });
+    s.addText(`Each new tree is fitted to what the trees before it still get wrong; the prediction is their sum, each step scaled by a learning rate of ${L.learning_rate}.`,
+      tb({ x: b.x, y: b.y + 1.25, w: b.w, h: 0.6, fontSize: 13, valign: "top" }));
+    s.addText("Trees find combinations by themselves: a high reward share is risky mainly when money is also leaving.",
+      tb({ x: b.x, y: b.y + 1.85, w: b.w, h: 0.4, fontFace: MONO, fontSize: 9.5, color: C.ink2, valign: "top" }));
+
+    const g = windowBox(s, { x: M, y: 4.8, w: 6.1, h: 1.95, title: "Tuned on 2024: two knobs", meta: "reports/selection.json", body: C.paper });
+    const grid = (x, title, pick, crit) => {
+      s.addText(title, tb({ x, y: g.y - 0.05, w: 2.75, h: 0.26, fontSize: 12.5, bold: true }));
+      L.grid.min_data_in_leaf.forEach((md, j) => s.addText(`${md} / leaf`, tb({ x: x + 0.72 + j * 1.0, y: g.y + 0.2, w: 0.92, h: 0.22, fontFace: MONO, fontSize: 9, color: C.ink2, align: "center" })));
+      L.grid.num_leaves.forEach((nl, i) => {
+        s.addText(`${nl} leaves`, tb({ x, y: g.y + 0.44 + i * 0.38, w: 0.7, h: 0.32, fontFace: MONO, fontSize: 9, color: C.ink2, valign: "middle" }));
+        L.grid.min_data_in_leaf.forEach((md, j) => {
+          const on = pick.num_leaves === nl && pick.min_data_in_leaf === md;
+          s.addShape("rect", { x: x + 0.72 + j * 1.0, y: g.y + 0.44 + i * 0.38, w: 0.92, h: 0.32, fill: { color: on ? C.pink : C.chrome }, line: { color: C.ink, width: on ? 1.25 : 0.5 } });
+          if (on) s.addText("chosen", tb({ x: x + 0.72 + j * 1.0, y: g.y + 0.44 + i * 0.38, w: 0.92, h: 0.32, fontFace: MONO, fontSize: 9.5, bold: true, align: "center", valign: "middle" }));
+        });
+      });
+      s.addText(crit, tb({ x, y: g.y + 1.2, w: 2.75, h: 0.22, fontFace: MONO, fontSize: 9, color: C.ink3 }));
+    };
+    grid(g.x, "Yield model, Huber", L.regressor, "picked by within-month Spearman");
+    grid(g.x + 2.95, "Collapse model, yes/no", L.classifier, "picked by log loss");
+
+    const h = windowBox(s, { x: 6.95, y: 1.85, w: W - M - 6.95, h: 3.3, title: "The Huber loss", meta: `α = ${L.huber_alpha} APY points`, body: C.paper });
+    const errs = Array.from({ length: 41 }, (_, i) => -40 + i * 2), a = L.huber_alpha;
+    s.addChart("line", [
+      { name: "Squared error", labels: errs.map(String), values: errs.map((e) => (e * e) / 2) },
+      { name: `Huber, α = ${a}`, labels: errs.map(String), values: errs.map((e) => (Math.abs(e) <= a ? (e * e) / 2 : a * (Math.abs(e) - a / 2))) },
+    ], { x: h.x - 0.1, y: h.y - 0.05, w: h.w + 0.2, h: 2.15, ...axis(), chartColors: [C.grey, C.pinkS], lineSize: 2.5, lineDataSymbol: "none",
+      catAxisLabelFrequency: 10, valAxisHidden: true, valGridLine: { style: "none" }, showLegend: true, legendPos: "t",
+      catAxisTitle: "Prediction error, APY points", showCatAxisTitle: true });
+    s.addText(`Errors up to ${a} points count squared; bigger ones only linearly, so a few absurd pools can't dominate the fit.`,
+      tb({ x: h.x, y: h.y + 2.15, w: h.w, h: 0.55, fontSize: 12, color: C.ink2, valign: "top" }));
+    const pw = (W - M - 6.95 - 0.25) / 2;
+    await plate(s, { x: 6.95, y: 5.35, w: pw, h: 1.4, label: "Spearman, LightGBM", value: L.regressor.spearman.toFixed(2), kind: "pink", foot: "2024, within each month", valueSize: 30 });
+    await plate(s, { x: 6.95 + pw + 0.25, y: 5.35, w: pw, h: 1.4, label: "Spearman, linear", value: L.spearman_linear.toFixed(2), foot: "same features, ridge", valueSize: 30 });
+  }
+
+  /* ---------------------------------------------------------------- 10. e-means motifs */
+  {
+    const s = slide("WTD Light", P2, 10, "e-means: the shape of the last 30 days", "Motifs: 64 Recurring Shapes, Found In Under A Second");
+    const Mo = D.motifs;
+    const b = windowBox(s, { x: M, y: 1.85, w: 7.3, h: 3.4, title: `Two of the ${Mo.k} shapes`, meta: "motif_centroids_ho.npy", body: C.paper });
+    const labels = Array.from({ length: 60 }, (_, i) => (i < 30 ? `APY d${i - 30}` : `TVL d${i - 60}`));
+    s.addChart("line", [
+      { name: `Least often followed by a collapse (${pct(Mo.lo.collapse)})`, labels, values: Mo.lo.shape },
+      { name: `Most often (${pct(Mo.hi.collapse)})`, labels, values: Mo.hi.shape },
+    ], { x: b.x - 0.1, y: b.y - 0.05, w: b.w + 0.2, h: 2.15, ...axis(), chartColors: [C.ink, C.pinkS], lineSize: 2, lineDataSymbol: "none",
+      catAxisLabelFrequency: 15, valAxisLabelFormatCode: '+0"σ";-0"σ";0', showLegend: true, legendPos: "t" });
+    s.addText([{ text: "Each pool-month becomes 60 numbers: ", options: { bold: true, color: C.ink } },
+      { text: "30 days of APY, then 30 daily changes in TVL, each standardised so only the shape is left. Ink: a one-day APY spike a month ago, then a slow fade. Pink: flat APY while money drifts out." }],
+      tb({ x: b.x, y: b.y + 2.15, w: b.w, h: 0.62, fontSize: 11.5, color: C.ink2, valign: "top" }));
+
+    const e = windowBox(s, { x: 8.15, y: 1.85, w: W - M - 8.15, h: 3.4, title: "e-means vs k-means", meta: "motif_benchmark.json", body: C.paper });
+    s.addText("A mini-batch k-means from Meta: it updates the centres from small batches with running averages, revives empty clusters, and sets its own step, so there is nothing to tune.",
+      tb({ x: e.x, y: e.y, w: e.w, h: 1.1, fontSize: 12.5, valign: "top" }));
+    s.addText(`Time to fit ${int(Mo.bench.rows)} windows`, tb({ x: e.x, y: e.y + 1.12, w: e.w, h: 0.24, fontFace: MONO, fontSize: 9.5, color: C.ink2 }));
+    const bars = [[`e-means, ${Mo.bench.e_means.epochs} passes`, Mo.bench.e_means.seconds, C.pinkS], ["Lloyd k-means, 25 rounds", Mo.bench.lloyd_25_iter.seconds, C.grey]];
+    const mx = Math.max(...bars.map((x) => x[1]));
+    bars.forEach(([t, v, col], i) => {
+      const y = e.y + 1.4 + i * 0.48;
+      s.addText(t, tb({ x: e.x, y, w: e.w, h: 0.2, fontSize: 10.5 }));
+      s.addShape("rect", { x: e.x, y: y + 0.22, w: (e.w - 0.75) * v / mx, h: 0.2, fill: { color: col }, line: { type: "none" } });
+      s.addText(`${v.toFixed(2)} s`, tb({ x: e.x + (e.w - 0.75) * v / mx + 0.08, y: y + 0.18, w: 0.7, h: 0.28, fontSize: 11, bold: true, valign: "middle" }));
+    });
+    s.addText(`Error ${Mo.bench.e_means.test_mse.toFixed(2)} vs ${Mo.bench.lloyd_25_iter.test_mse.toFixed(2)}: practically the same (MSE on a sample of the training windows).`,
+      tb({ x: e.x, y: e.y + 2.38, w: e.w, h: 0.4, fontFace: MONO, fontSize: 9, color: C.ink3, valign: "top" }));
+
+    const wo = D.validation.without_motifs.precision * 360, wm = D.validation.with_motifs.precision * 360;
+    const pw = (W - 2 * M - 0.5) / 3;
+    await plate(s, { x: M, y: 5.45, w: pw, h: 1.3, label: "Shapes, two features", value: "id + distance", valueSize: 24, foot: "the nearest shape, and how near" });
+    await plate(s, { x: M + pw + 0.25, y: 5.45, w: pw, h: 1.3, label: "Collapse after a shape", value: `${pct(Mo.lo.collapse)} – ${pct(Mo.hi.collapse)}`, valueSize: 24, foot: "training rows only" });
+    await plate(s, { x: M + 2 * (pw + 0.25), y: 5.45, w: pw, h: 1.3, label: "2024 ablation: dropped", value: `${Math.round(wm)} vs ${Math.round(wo)}`, valueSize: 24, kind: "pink", foot: "good picks of 360, with vs without" });
+  }
+
+  /* ---------------------------------------------------------------- 11. keeping the test honest */
+  {
+    const s = slide("WTD Light", P2, 11, "Keeping the test honest", "Every Choice Made On 2024, Then Locked");
     const t0 = Date.parse("2022-02-11"), t1 = Date.parse("2026-11-24"), X = (d) => M + ((Date.parse(d) - t0) / (t1 - t0)) * (W - 2 * M);
     const segs = [["2022-02-11", "2024-01-01", C.chrome, "Training only", C.ink], ["2024-01-01", "2025-01-01", C.ink, "2024: every choice", C.white], ["2025-01-01", "2026-10-31", C.pink, "Jan 2025 – Oct 2026: holdout, scored once", C.ink]];
     for (const [a, b, fill, label, fg] of segs) {
@@ -396,13 +490,13 @@ async function build() {
     const c3 = windowBox(s, { x: M + 2 * (cw + 0.25), y, w: cw, h, title: "25 tests", meta: "tests/" });
     s.addText("One scrambles all future data and proves every feature stays bit-identical.", tb({ x: c3.x, y: c3.y, w: c3.w, h: c3.h, fontSize: 14, valign: "top" }));
     const wm = D.validation.with_motifs.precision * 360, wo = D.validation.without_motifs.precision * 360;
-    s.addText([{ text: "Chosen on 2024: ", options: { bold: true, color: C.ink } }, { text: `λ = ${D.lambda}, the tree sizes, and no motifs (${Math.round(wm)} good picks out of 360 with them, ${Math.round(wo)} without).` }],
+    s.addText([{ text: "Chosen on 2024: ", options: { bold: true, color: C.ink } }, { text: `the tree sizes, λ = ${D.lambda}, and no motifs (${Math.round(wo)} good picks of 360 without them, ${Math.round(wm)} with).` }],
       tb({ x: M, y: 5.8, w: W - 2 * M, h: 0.55, fontSize: 15, color: C.ink2, valign: "middle" }));
   }
 
-  /* ---------------------------------------------------------------- 10. reproducible and explorable */
+  /* ---------------------------------------------------------------- 12. reproducible and explorable */
   {
-    const s = slide("WTD Dark", P2, 10, "Reproducible, and explorable", "Rebuilds In Two Minutes. Every Month, Every Pool");
+    const s = slide("WTD Dark", P2, 12, "Reproducible, and explorable", "Rebuilds In Two Minutes. Every Month, Every Pool");
     const img = { x: M, y: 1.8, w: 8.75 };
     img.h = img.w * 1525 / 3000;
     s.addImage({ path: path.join(__dirname, "assets/explorer-3d.png"), ...img, altText: "Dashboard Explorer: every eligible pool of October 2026 in 3D by headline APY, TVL and reward share, coloured by who picked it" });
@@ -420,10 +514,10 @@ async function build() {
     s.addText("Open any month, see every pool in 3D, and see what each method picked.", tb({ x: 9.65, y: 4.65, w: W - M - 9.65, h: 1.2, fontSize: 17, color: C.white, valign: "top" }));
   }
 
-  /* ---------------------------------------------------------------- 11. the headline */
+  /* ---------------------------------------------------------------- 13. the headline */
   pres.addSection({ title: P3 });
   {
-    const s = slide("WTD Dark", P3, 11, "Sarthak, the experiment and the results", `${G.n} Held-Out Months, Scored Once`);
+    const s = slide("WTD Dark", P3, 13, "Sarthak, the experiment and the results", `${G.n} Held-Out Months, Scored Once`);
     const line = (y, code, bg, fg, text) => {
       s.addShape("rect", { x: M, y: y + 0.1, w: 0.62, h: 0.62, fill: { color: bg }, line: { type: "none" } });
       s.addText(code, tb({ x: M, y: y + 0.1, w: 0.62, h: 0.62, fontFace: MONO, fontSize: 26, bold: true, color: fg, align: "center", valign: "middle" }));
@@ -448,9 +542,9 @@ async function build() {
         valAxisLabelFormatCode: '+0;-0;0', catAxisLabelFrequency: 3, showLegend: false, valAxisTitle: "B − A, pts", showValAxisTitle: true });
   }
 
-  /* ---------------------------------------------------------------- 12. how it wins */
+  /* ---------------------------------------------------------------- 14. how it wins */
   {
-    const s = slide("WTD Light", P3, 12, "How it wins", "B Advertised Less, And Kept More Of It");
+    const s = slide("WTD Light", P3, 14, "How it wins", "B Advertised Less, And Kept More Of It");
     const b = windowBox(s, { x: M, y: 1.85, w: 7.2, h: 4.85, title: "Promised against paid, top 30", meta: "reports/metrics.json", body: C.paper });
     const order = ["A", "B", "R2"];
     s.addChart("bar", [
@@ -473,9 +567,9 @@ async function build() {
     s.addText(`${D.swap.dropped.pools} pool-months each way over the holdout.`, tb({ x: sw.x, y: sw.y + sw.h - 0.35, w: sw.w, h: 0.3, fontFace: MONO, fontSize: 9.5, color: C.ink3 }));
   }
 
-  /* ---------------------------------------------------------------- 13. what did not work */
+  /* ---------------------------------------------------------------- 15. what did not work */
   {
-    const s = slide("WTD Light", P3, 13, "What did not work", "What Did Not Work, Stated Plainly");
+    const s = slide("WTD Light", P3, 15, "What did not work", "What Did Not Work, Stated Plainly");
     const order = ["B_lin", "B", "A", "C", "R2", "R1"];
     const b = windowBox(s, { x: M, y: 1.85, w: 6.3, h: 4.85, title: "Every approach, top 30", meta: "reports/metrics.json", body: C.paper });
     const labels = order.map((a) => SHORT[a]);
@@ -500,9 +594,9 @@ async function build() {
     });
   }
 
-  /* ---------------------------------------------------------------- 14. robustness */
+  /* ---------------------------------------------------------------- 16. robustness */
   {
-    const s = slide("WTD Light", P3, 14, "Does it survive other choices?", "The Edge Lives Mostly In Small Pools");
+    const s = slide("WTD Light", P3, 16, "Does it survive other choices?", "The Edge Lives Mostly In Small Pools");
     const runs = [
       ["Main result", G.mean, G.ci, "every eligible pool, APY capped at 1,000%", "metrics.json", C.pinkS],
       ["Only pools ≥ $10M", D.sensitivity.min_tvl_10m.mean, D.sensitivity.min_tvl_10m.ci, "the kind a real treasury could use: barely above zero", "min_tvl_10m", C.ink],
@@ -523,9 +617,9 @@ async function build() {
     await plate(s, { x: M + pw + 0.25, y: 5.25, w: pw, h: 1.35, label: "Top 50", value: `B ${apy(D.by_k[50].B)}  ·  A ${apy(D.by_k[50].A)}`, valueSize: 24 });
   }
 
-  /* ---------------------------------------------------------------- 15. conclusion */
+  /* ---------------------------------------------------------------- 17. conclusion */
   {
-    const s = slide("WTD Dark", P3, 15, "Conclusion", "");
+    const s = slide("WTD Dark", P3, 17, "Conclusion", "");
     cropMarks(s, 0.7, 0.75, W - 1.4, 4.55, C.white);
     const lines = ["Headline Rates Overstate What Pools Pay.", "Reading A Pool's History Beats The Naive Rule: Reliably, Modestly.", "Through Yield, Not Safety. A Simple Model Is Enough."];
     lines.forEach((t, i) => s.addText(t, tb({ x: 1.0, y: 1.05 + i * 1.33, w: W - 2.0, h: 1.2, fontSize: i === 0 ? 40 : 32, color: i === 0 ? C.white : C.dim, valign: "middle" })));
